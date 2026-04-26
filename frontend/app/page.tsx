@@ -127,9 +127,10 @@ function SceneGraphCanvas({ nodes, edges, activeNodeId, onNodeClick, viewMode, f
     if (!nodes.length) return;
     const canvas = ref.current!;
     const ctx = canvas.getContext("2d")!;
-    const dpr = window.devicePixelRatio || 1;
+    let animationFrameId: number;
     
     const draw = () => {
+      const dpr = window.devicePixelRatio || 1;
       const logW = canvas.clientWidth;
       const logH = canvas.clientHeight;
       if (!logW || !logH) return;
@@ -140,9 +141,27 @@ function SceneGraphCanvas({ nodes, edges, activeNodeId, onNodeClick, viewMode, f
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
       const W = logW, H = logH;
-      const PAD = 40;
+      const PAD = 52;
 
       ctx.clearRect(0, 0, W, H);
+      
+      const bgLine = "rgba(255,255,255,0.05)";
+      for(let gx=0; gx<6; gx++){
+        const x = PAD + gx * (W - PAD * 2) / 5;
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H);
+        ctx.strokeStyle = bgLine; ctx.lineWidth = 0.5; ctx.setLineDash([]); ctx.stroke();
+      }
+      for(let gy=0; gy<5; gy++){
+        const y = PAD + gy * (H - PAD * 2) / 4;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y);
+        ctx.strokeStyle = bgLine; ctx.lineWidth = 0.5; ctx.setLineDash([]); ctx.stroke();
+      }
+
+      ctx.font = "10px 'Inter', sans-serif";
+      ctx.fillStyle = "rgba(255,255,255,0.2)";
+      ctx.fillText(viewMode === 'xy' ? '← y →' : '← z (height) →', 6, H/2);
+      ctx.fillText('← x →', W/2 - 18, H - 6);
+
       
       const getCoords = (n: SceneNode) => viewMode === 'xy' ? [n.position[0], n.position[1]] : [n.position[0], n.position[2]];
       const pts = nodes.map(getCoords);
@@ -158,12 +177,13 @@ function SceneGraphCanvas({ nodes, edges, activeNodeId, onNodeClick, viewMode, f
       ];
 
       const nodeScr = nodes.map(n => toScr(getCoords(n)));
-      const idToIdx = new Map(nodes.map((n, i) => [n.id || n.label, i]));
+      const idToIdx = new Map(nodes.map((n, i) => [n.id, i]));
+      const labelToIdx = new Map(nodes.map((n, i) => [n.label, i]));
 
       /* ── Edges ── */
       edges.forEach(e => {
-        const sIdx = idToIdx.get(e.source);
-        const tIdx = idToIdx.get(e.target);
+        const sIdx = idToIdx.has(e.source) ? idToIdx.get(e.source) : labelToIdx.get(e.source);
+        const tIdx = idToIdx.has(e.target) ? idToIdx.get(e.target) : labelToIdx.get(e.target);
         if (sIdx === undefined || tIdx === undefined) return;
         
         const rel = e.relation || e.type || "";
@@ -214,42 +234,96 @@ function SceneGraphCanvas({ nodes, edges, activeNodeId, onNodeClick, viewMode, f
         ctx.restore();
       });
 
+      // Pre-calculate vibrant categorical colors for 3D spheres
+      const getCategoryColor = (label: string) => {
+        const colors = [
+          { c: "#E23D75", g: "#FF73A3" }, { c: "#3D70E2", g: "#739FFF" }, 
+          { c: "#1C956C", g: "#47D5A4" }, { c: "#E2933D", g: "#FFBF73" }, 
+          { c: "#873DE2", g: "#BB73FF" }, { c: "#D82D46", g: "#FF697E" }
+        ];
+        let hash = 0;
+        for (let i = 0; i < label.length; i++) hash = label.charCodeAt(i) + ((hash << 5) - hash);
+        return colors[Math.abs(hash) % colors.length];
+      };
+
       /* ── Nodes ── */
       nodes.forEach((n, i) => {
         const [cx, cy] = nodeScr[i];
         const isAct = activeNodeId === (n.id || n.label);
         const isHov = hoveredId === (n.id || n.label);
         const isDim = activeNodeId && !isAct;
+
+        // Label preparation
+        let lbl = n.label;
+        if(lbl.length > 9) lbl = lbl.substring(0, 8) + "…";
+        lbl = lbl.charAt(0).toUpperCase() + lbl.slice(1);
+        
+        ctx.font = "500 11px 'Inter', sans-serif";
+        const textWidth = ctx.measureText(lbl).width;
         
         const vol = n.bbox_px ? (n.bbox_px[2] * n.bbox_px[3]) / 10000 : 1;
-        const r = Math.max(12, Math.min(28, 10 + vol * 8));
+        // Keep nodes big and adjust dynamically if text is long
+        let r = Math.max(26, Math.min(55, 18 + vol * 10));
+        if (r < textWidth / 2 + 10) r = textWidth / 2 + 10;
 
         ctx.save();
-        ctx.globalAlpha = isDim ? 0.2 : 1;
-        
-        // Glow
+        ctx.globalAlpha = isDim ? 0.3 : 1;
+
+        const colorSet = getCategoryColor(n.label);
+        const stroke = isAct ? '#FFF' : (isHov ? colorSet.g : colorSet.c);
+        const lw = isAct ? 3 : isHov ? 2 : 1;
+
+        // 3D Sphere Radial Gradient
+        const grad = ctx.createRadialGradient(cx - r*0.3, cy - r*0.3, r*0.1, cx, cy, r);
+        grad.addColorStop(0, isAct ? "#FFFFFF" : colorSet.g);
+        grad.addColorStop(1, isAct ? colorSet.g : "#111116");
+
+        // Outer glow
         if (isAct || isHov) {
-          ctx.beginPath(); ctx.arc(cx, cy, r + 4, 0, Math.PI * 2);
-          ctx.fillStyle = isAct ? "rgba(40,140,255,0.1)" : "rgba(255,255,255,0.05)";
-          ctx.fill();
+          ctx.beginPath(); ctx.arc(cx, cy, r + 6, 0, Math.PI * 2);
+          ctx.strokeStyle = stroke;
+          ctx.globalAlpha = isAct ? 0.4 : 0.2;
+          ctx.lineWidth = 10;
+          ctx.stroke();
+          ctx.globalAlpha = isDim ? 0.3 : 1;
         }
 
         ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
-        ctx.fillStyle = "#0c0c0c";
+        ctx.fillStyle = grad;
         ctx.fill();
-        ctx.strokeStyle = isAct ? "#534AB7" : isHov ? "#fff" : "#222";
-        ctx.lineWidth = isAct ? 2 : 1;
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = lw;
         ctx.stroke();
 
-        ctx.fillStyle = isAct ? "#fff" : "#888";
-        ctx.font = "bold 9px 'JetBrains Mono'";
+        ctx.fillStyle = "#FFFFFF";
         ctx.textAlign = "center";
-        ctx.fillText(n.label, cx, cy + 3);
+        ctx.textBaseline = "middle";
+        ctx.fillText(lbl, cx, cy - 4);
+
+        ctx.font = "9px 'Inter', sans-serif";
+        ctx.fillStyle = "rgba(255,255,255,0.7)";
+        const dimStr = n.bbox_px ? `${(n.bbox_px[2]/100).toFixed(1)}x${(n.bbox_px[3]/100).toFixed(1)}` : `1.0x1.0`;
+        ctx.fillText(dimStr, cx, cy + 9);
+        
         ctx.restore();
       });
+      ctx.textAlign='start'; ctx.textBaseline='alphabetic';
     };
 
+    const handleResize = () => {
+      cancelAnimationFrame(animationFrameId);
+      animationFrameId = requestAnimationFrame(draw);
+    };
+
+    const observer = new ResizeObserver(handleResize);
+    if(canvas.parentElement) observer.observe(canvas.parentElement);
+    
     draw();
+    
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(animationFrameId);
+    };
   }, [nodes, edges, activeNodeId, hoveredId, viewMode, filterType]);
 
   const handleInteraction = (e: React.MouseEvent, type: 'click' | 'move') => {

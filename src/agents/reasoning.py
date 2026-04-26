@@ -42,6 +42,7 @@ class ReasoningAgent:
             retrieved_nodes=retrieved_nodes,
             client=client,
             config=self.config,
+            constraints=state.get("constraints", []),
         )
 
         state["answer"] = result["answer"]

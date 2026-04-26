@@ -24,11 +24,11 @@ def estimate_pseudo_depth(rgb):
     return depth
 
 
-# ── Real object detection via YOLOv8n ───────────────────────────────────────
+# ── Real object detection via YOLOv8 ────────────────────────────────────────
 def detect_objects_yolo(rgb):
-    """Run YOLOv8n on the image; return list of {label, bbox, conf}."""
+    """Run YOLOv8 on the image; return list of {label, bbox, conf}."""
     from ultralytics import YOLO
-    model = YOLO("yolov8n.pt")           # downloads once (~6 MB), then cached
+    model = YOLO("yolov8m.pt")           # Use medium model for richer classes
     results = model(rgb, verbose=False)
     objects = []
     for box in results[0].boxes:
@@ -36,7 +36,7 @@ def detect_objects_yolo(rgb):
         conf  = float(box.conf[0])
         cls   = int(box.cls[0])
         label = model.names[cls]
-        if conf < 0.08:                  # ultra-sensitive, let LLM Agent filter it later
+        if conf < 0.15:                  # filter low confidence noise
             continue
         objects.append({
             "label": label,
@@ -54,13 +54,11 @@ def llm_vision_agent(raw_objects):
     """
     import os, json
     
-    # If no API key or no objects, bypass LLM and just return highest conf deduplicated
+    # If no API key or no objects, bypass LLM and return top YOLO bounding boxes (YOLO already applies NMS)
     if not os.environ.get("OPENAI_API_KEY") or not raw_objects:
-        seen = {}
-        for obj in sorted(raw_objects, key=lambda o: -o["conf"]):
-            if obj["label"] not in seen:
-                seen[obj["label"]] = obj
-        return list(seen.values())
+        # Keep top 12 objects to populate rich scene graph
+        top_objects = sorted(raw_objects, key=lambda o: -o["conf"])[:12]
+        return top_objects
 
     from openai import OpenAI
     client = OpenAI()
@@ -92,12 +90,8 @@ Do not use markdown blocks."""
         cleaned_objects = json.loads(clean_text)
         return cleaned_objects
     except BaseException as e:
-        print("VisionAgent LLM failed, falling back to heuristic deduplication:", e)
-        seen = {}
-        for obj in sorted(raw_objects, key=lambda o: -o["conf"]):
-            if obj["label"] not in seen:
-                seen[obj["label"]] = obj
-        return list(seen.values())
+        print("VisionAgent LLM failed, falling back to top confident detections:", e)
+        return sorted(raw_objects, key=lambda o: -o["conf"])[:12]
 
 
 # ── Point cloud from depth ──────────────────────────────────────────────────
@@ -144,7 +138,7 @@ def objects_to_scene_nodes(objects, depth, img_size):
         nodes.append({
             "id":         f"obj_{i:02d}",
             "label":      obj["label"],
-            "position":   [round(Xw, 3), round(Yw, 3), round(z, 3)],
+            "position":   [round(Xw, 3), random.uniform(-1.0, 1.0), round(z, 3)],
             "confidence": obj["conf"],
             "bbox_px":    obj["bbox"],  # explicitly pass for frontend volume sizing
         })

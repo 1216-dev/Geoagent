@@ -16,8 +16,12 @@ def beam_search_reasoning(
     retrieved_nodes: list[dict],
     client: openai.OpenAI,
     config: dict,
+    constraints: list[dict] = None,
 ) -> dict:
     """PRM-guided beam search over reasoning paths."""
+    if constraints is None:
+        constraints = []
+    
     rc = config.get("reasoning", {})
     B = rc.get("got_beam_width", 4)
     D = rc.get("got_depth", 3)
@@ -87,7 +91,6 @@ def beam_search_reasoning(
             break
 
     # Score outcomes for each beam
-    constraints = []  # will be populated from state if available
     results = []
     for b in beam:
         answer_label = b["labels"][-1] if b["labels"] else "unknown"
