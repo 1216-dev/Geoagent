@@ -1,0 +1,23 @@
+[
+  {
+    "system_name": "baseline_no_graph",
+    "overall_accuracy": 0.3,
+    "multihop_accuracy": 0.0,
+    "counterfactual_accuracy": 0.0,
+    "retrieval_precision": null
+  },
+  {
+    "system_name": "baseline_single_agent",
+    "overall_accuracy": 0.5,
+    "multihop_accuracy": 0.0,
+    "counterfactual_accuracy": 0.0,
+    "retrieval_precision": null
+  },
+  {
+    "system_name": "full_system",
+    "overall_accuracy": 0.0,
+    "multihop_accuracy": 0.0,
+    "counterfactual_accuracy": 0.0,
+    "retrieval_precision": null
+  }
+]

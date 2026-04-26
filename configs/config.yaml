@@ -1,0 +1,54 @@
+alpha: 0.2
+beta: 0.2
+chat_model: gpt-4o
+dataset_mode: scanrefer
+scanrefer_path: data/raw/scanrefer/ScanRefer_filtered.json
+scanrefer_max_scenes: 5
+embedding_cache_path: data/processed/embeddings_cache.json
+embedding_model: text-embedding-3-small
+eval_results_path: experiments/eval_results.json
+gamma: 0.2
+graph_output_path: data/processed/scene_graph.json
+min_points_per_object: 50
+near_threshold: 1.5
+openai_api_key: YOUR_KEY_HERE
+overlap_threshold: 0.1
+processed_scenes_dir: data/processed
+qa_dataset_path: data/qa_dataset/qa_dataset.json
+qa_per_scene_counterfactual: 3
+qa_per_scene_multihop: 7
+qa_per_scene_spatial: 10
+scannet_max_scenes: 10
+scannet_path: data/raw/scannet
+synthetic_objects_per_scene: 8
+synthetic_scene_count: 5
+top_k: 5
+perception_mode: "image"
+image_input_dir: "data/raw/images"
+image_output_dir: "data/processed/perception"
+depth_model: "zoedepth"
+detection_model: "groundingdino"
+detection_labels: "chair . table . sofa . lamp . shelf . desk . tv . plant . bed . cabinet"
+detection_confidence: 0.35
+depth_scale_mode: "zoedepth_metric"
+manual_scale_factor: 1.0
+camera_fx: null
+camera_fy: null
+camera_cx: null
+camera_cy: null
+sam_enabled: true
+min_object_points: 50
+
+reasoning:
+  mode: "star_rlvr"
+  star_k_rationales: 8
+  star_max_iterations: 3
+  star_min_correct: 0.3
+  got_beam_width: 4
+  got_depth: 3
+  prm_step_weight: 0.5
+  orm_final_weight: 0.3
+  graph_consistency_weight: 0.2
+  self_revision_max: 2
+  prm_threshold: 0.6
+  fine_tune: false

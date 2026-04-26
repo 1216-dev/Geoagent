@@ -1,0 +1,494 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:var(--font-sans)}
+.root{padding:14px;display:flex;flex-direction:column;gap:12px}
+.topbar{display:flex;gap:8px;align-items:center;padding:10px 14px;background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg)}
+.topbar input{flex:1;height:34px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:0 12px;font-size:13px;background:var(--color-background-secondary);color:var(--color-text-primary)}
+.btn{height:34px;padding:0 14px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary);font-size:12px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--color-background-secondary)}
+.btn.primary{background:#534AB7;color:#fff;border-color:#534AB7}
+.btn.primary:hover{background:#3C3489}
+.metrics{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.mc{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:10px 12px}
+.mc-lbl{font-size:10px;color:var(--color-text-tertiary);margin-bottom:3px;text-transform:uppercase;letter-spacing:.04em}
+.mc-val{font-size:18px;font-weight:500;color:var(--color-text-primary);line-height:1.1}
+.mc-sub{font-size:10px;color:var(--color-text-tertiary);margin-top:2px}
+.row2{display:grid;grid-template-columns:260px 1fr;gap:12px}
+.card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);overflow:hidden}
+.card-head{padding:10px 14px;border-bottom:0.5px solid var(--color-border-tertiary);display:flex;align-items:center;justify-content:space-between}
+.card-title{font-size:11px;font-weight:500;color:var(--color-text-secondary);text-transform:uppercase;letter-spacing:.05em}
+.card-body{padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.pip-stage{display:flex;gap:10px;align-items:flex-start;cursor:pointer;border-radius:var(--border-radius-md);padding:7px 8px;transition:background .15s}
+.pip-stage:hover{background:var(--color-background-secondary)}
+.pip-stage.active-stage{background:#EEEDFE}
+.pip-icon{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:12px;font-weight:500;margin-top:1px}
+.ic-done{background:#E1F5EE;color:#0F6E56}
+.ic-run{background:#EEEDFE;color:#534AB7}
+.ic-wait{background:var(--color-background-secondary);color:var(--color-text-tertiary)}
+.pip-right{flex:1}
+.pip-name{font-size:13px;font-weight:500;color:var(--color-text-primary)}
+.pip-detail{font-size:11px;color:var(--color-text-secondary);margin-top:2px;line-height:1.4}
+.pip-badge{display:inline-block;font-size:10px;padding:2px 6px;border-radius:3px;margin-top:4px;font-weight:500}
+.b-done{background:#E1F5EE;color:#085041}
+.b-run{background:#EEEDFE;color:#3C3489}
+.b-wait{background:var(--color-background-secondary);color:var(--color-text-tertiary)}
+.pip-connector{width:1px;height:10px;background:var(--color-border-tertiary);margin-left:22px}
+.row3{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.node-item{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-tertiary);cursor:pointer}
+.node-item:hover{border-color:#AFA9EC;background:#EEEDFE}
+.node-item.selected{border-color:#534AB7;background:#EEEDFE}
+.node-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.node-lbl{font-size:13px;font-weight:500;color:var(--color-text-primary);flex:1}
+.node-rel{font-size:10px;padding:2px 6px;border-radius:3px;background:#EEEDFE;color:#534AB7;font-weight:500}
+.node-score{font-size:11px;color:var(--color-text-secondary);min-width:28px;text-align:right}
+.det-item{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:var(--border-radius-md);background:var(--color-background-secondary);margin-bottom:4px}
+.det-icon{width:28px;height:28px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.det-body{flex:1}
+.det-name{font-size:12px;font-weight:500;color:var(--color-text-primary)}
+.det-meta{font-size:10px;color:var(--color-text-secondary);margin-top:1px}
+.det-conf{font-size:11px;font-weight:500}
+.conf-hi{color:#0F6E56}
+.conf-mid{color:#854F0B}
+.conf-low{color:#A32D2D}
+.answer-block{background:#E1F5EE;border:0.5px solid #5DCAA5;border-radius:var(--border-radius-md);padding:12px 14px}
+.answer-main{font-size:18px;font-weight:500;color:#085041}
+.answer-sub{font-size:11px;color:#0F6E56;margin-top:3px}
+.bar-row{display:flex;align-items:center;gap:8px;margin-top:8px}
+.bar-bg{flex:1;height:4px;background:var(--color-border-tertiary);border-radius:2px}
+.bar-fill{height:4px;border-radius:2px;background:#1D9E75}
+.bar-lbl{font-size:11px;color:var(--color-text-secondary);min-width:28px;text-align:right}
+.path-chain{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:8px}
+.pn{font-size:11px;padding:3px 9px;border-radius:20px;background:#EEEDFE;color:#3C3489;border:0.5px solid #AFA9EC;font-weight:500}
+.pa{font-size:10px;color:var(--color-text-tertiary)}
+.agent-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.agent-card{border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:10px 12px;cursor:pointer;transition:border-color .15s}
+.agent-card:hover{border-color:#AFA9EC}
+.agent-card.done{border-left:3px solid #1D9E75;border-radius:0 var(--border-radius-md) var(--border-radius-md) 0}
+.agent-card.running{border-left:3px solid #534AB7;border-radius:0 var(--border-radius-md) var(--border-radius-md) 0}
+.agent-card.idle{border-left:3px solid var(--color-border-tertiary);border-radius:0 var(--border-radius-md) var(--border-radius-md) 0}
+.agent-name{font-size:12px;font-weight:500;color:var(--color-text-primary)}
+.agent-state{font-size:10px;margin-top:2px;font-weight:500}
+.st-done{color:#0F6E56}
+.st-run{color:#534AB7}
+.st-idle{color:var(--color-text-tertiary)}
+.agent-output{font-size:10px;color:var(--color-text-secondary);margin-top:5px;line-height:1.5;border-top:0.5px solid var(--color-border-tertiary);padding-top:5px}
+.scene-canvas{width:100%;height:200px;position:relative;background:var(--color-background-secondary);border-radius:var(--border-radius-md);overflow:hidden}
+.obj-bubble{position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column;cursor:pointer;transition:transform .15s;border:1.5px solid}
+.obj-bubble:hover{transform:scale(1.1)}
+.obj-bubble.selected-obj{transform:scale(1.15)}
+.obj-label{font-size:9px;font-weight:500;text-align:center;line-height:1.1}
+.obj-size{font-size:8px;text-align:center;opacity:.8}
+.det-box{position:absolute;border:1.5px solid;border-radius:3px;pointer-events:none}
+.det-tag{position:absolute;top:-14px;left:0;font-size:8px;font-weight:500;padding:1px 4px;border-radius:2px;white-space:nowrap}
+.tab-row{display:flex;gap:0;border-bottom:0.5px solid var(--color-border-tertiary);margin-bottom:10px}
+.tab{font-size:11px;padding:6px 12px;cursor:pointer;color:var(--color-text-tertiary);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab.on{color:#534AB7;border-bottom-color:#534AB7;font-weight:500}
+</style>
+
+<h2 style="position:absolute;left:-9999px">GeoAgent-RAG full system dashboard showing perception pipeline, agent states, scene graph, and query results</h2>
+
+<div class="root">
+
+  <div class="topbar">
+    <div style="font-size:12px;font-weight:500;color:#534AB7;min-width:90px">GeoAgent-RAG</div>
+    <input id="qinput" value="What is to the left of the table and near the lamp?">
+    <button class="btn" onclick="switchMode()">Mode: <span id="mode-lbl">Image</span></button>
+    <button class="btn primary" onclick="runPipeline()">Run pipeline ↗</button>
+    <button class="btn" onclick="sendPrompt('Run a counterfactual: if the lamp is removed, what is nearest to the table?')">Counterfactual ↗</button>
+  </div>
+
+  <div class="metrics">
+    <div class="mc"><div class="mc-lbl">Answer</div><div class="mc-val" id="m-ans" style="font-size:14px;padding-top:2px">Chair</div><div class="mc-sub">verified · 0.87</div></div>
+    <div class="mc"><div class="mc-lbl">Objects detected</div><div class="mc-val" id="m-obj">8</div><div class="mc-sub">from 1 image</div></div>
+    <div class="mc"><div class="mc-lbl">Nodes retrieved</div><div class="mc-val" id="m-ret">5</div><div class="mc-sub">of 8 in graph</div></div>
+    <div class="mc"><div class="mc-lbl">GoT hops</div><div class="mc-val" id="m-hop">3</div><div class="mc-sub">path score 0.74</div></div>
+    <div class="mc"><div class="mc-lbl">Latency</div><div class="mc-val" id="m-lat">2.1s</div><div class="mc-sub">5 agent calls</div></div>
+  </div>
+
+  <div class="row2">
+    <div class="card">
+      <div class="card-head"><span class="card-title">Full pipeline</span><span style="font-size:10px;color:var(--color-text-tertiary)" id="pip-status">Complete</span></div>
+      <div class="card-body" id="pip-body">
+
+        <div class="pip-stage done-stage" onclick="focusStage(0)">
+          <div class="pip-icon ic-done">1</div>
+          <div class="pip-right">
+            <div class="pip-name">Depth estimation</div>
+            <div class="pip-detail">ZoeDepth · metric depth map · 640×480</div>
+            <span class="pip-badge b-done">ZoeDepth-NK · 0.8s</span>
+          </div>
+        </div>
+        <div class="pip-connector"></div>
+
+        <div class="pip-stage done-stage" onclick="focusStage(1)">
+          <div class="pip-icon ic-done">2</div>
+          <div class="pip-right">
+            <div class="pip-name">Point cloud generation</div>
+            <div class="pip-detail">Open3D unproject · 187k points</div>
+            <span class="pip-badge b-done">open3d · 0.3s</span>
+          </div>
+        </div>
+        <div class="pip-connector"></div>
+
+        <div class="pip-stage done-stage" onclick="focusStage(2)">
+          <div class="pip-icon ic-done">3</div>
+          <div class="pip-right">
+            <div class="pip-name">Object detection</div>
+            <div class="pip-detail">GroundingDINO + SAM masks · 8 objects</div>
+            <span class="pip-badge b-done">conf &gt;0.35 · 0.6s</span>
+          </div>
+        </div>
+        <div class="pip-connector"></div>
+
+        <div class="pip-stage done-stage" onclick="focusStage(3)">
+          <div class="pip-icon ic-done">4</div>
+          <div class="pip-right">
+            <div class="pip-name">3D bbox extraction</div>
+            <div class="pip-detail">Per-mask point projection · positions + dims</div>
+            <span class="pip-badge b-done">8 objects · 0.2s</span>
+          </div>
+        </div>
+        <div class="pip-connector"></div>
+
+        <div class="pip-stage done-stage" onclick="focusStage(4)">
+          <div class="pip-icon ic-done">5</div>
+          <div class="pip-right">
+            <div class="pip-name">Scene graph build</div>
+            <div class="pip-detail">NetworkX · 8 nodes · 14 edges · 6 relation types</div>
+            <span class="pip-badge b-done">builder.py · 0.1s</span>
+          </div>
+        </div>
+        <div class="pip-connector"></div>
+
+        <div class="pip-stage done-stage active-stage" onclick="focusStage(5)">
+          <div class="pip-icon ic-done">6</div>
+          <div class="pip-right">
+            <div class="pip-name">Multi-agent reasoning</div>
+            <div class="pip-detail">LangGraph · 5 agents · GoT · verified</div>
+            <span class="pip-badge b-done">LangGraph · 0.9s</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:12px">
+
+      <div class="card">
+        <div class="card-head"><span class="card-title">Scene — top view (X/Y · size = bbox volume)</span>
+          <span style="font-size:10px;color:var(--color-text-tertiary)">click object to inspect</span>
+        </div>
+        <div class="card-body" style="padding:8px">
+          <div class="scene-canvas" id="scene-canvas"></div>
+          <div style="margin-top:6px;font-size:11px;color:var(--color-text-secondary);background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:6px 10px" id="obj-info">
+            Select an object to see its 3D attributes and detected relations.
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span class="card-title">Object detections</span>
+          <div class="tab-row" style="margin:0;border:none">
+            <div class="tab on" onclick="switchDetTab('det',this)">Detected</div>
+            <div class="tab" onclick="switchDetTab('bbox',this)">3D bboxes</div>
+            <div class="tab" onclick="switchDetTab('rel',this)">Relations</div>
+          </div>
+        </div>
+        <div class="card-body" id="det-panel">
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><span class="card-title">Agent states</span><span style="font-size:10px;color:var(--color-text-tertiary)">click any agent to deep-dive ↗</span></div>
+    <div class="card-body">
+      <div class="agent-row" id="agent-grid"></div>
+    </div>
+  </div>
+
+  <div class="row3">
+    <div class="card">
+      <div class="card-head"><span class="card-title">Retrieved nodes</span></div>
+      <div class="card-body" id="ret-panel"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="card-title">Answer + GoT path</span></div>
+      <div class="card-body">
+        <div class="answer-block">
+          <div class="answer-main" id="ans-main">Chair</div>
+          <div class="answer-sub" id="ans-sub">node scene_0000_obj_001 · pos (1.0, 0.0, 1.0) · bbox 0.6×0.6×1.0</div>
+        </div>
+        <div class="bar-row">
+          <span style="font-size:11px;color:var(--color-text-secondary);min-width:60px">Confidence</span>
+          <div class="bar-bg"><div class="bar-fill" id="conf-bar" style="width:87%"></div></div>
+          <span class="bar-lbl" id="conf-lbl">0.87</span>
+        </div>
+        <div style="font-size:10px;color:var(--color-text-secondary);margin-top:10px;font-weight:500;text-transform:uppercase;letter-spacing:.04em">Winning GoT path</div>
+        <div class="path-chain" id="path-chain"></div>
+        <div style="margin-top:10px;font-size:10px;color:var(--color-text-secondary);font-weight:500;text-transform:uppercase;letter-spacing:.04em">Verifier checks</div>
+        <div id="verifier-checks" style="display:flex;flex-direction:column;gap:4px;margin-top:6px"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const OBJECTS = [
+  {id:'obj_001',label:'Chair',pos:[1.0,0.0,1.0],bbox:[0.6,0.6,1.0],conf:0.94,color:'#534AB7',bg:'#EEEDFE',rels:['left_of table','near sofa'],score:0.91,vol:0.36},
+  {id:'obj_002',label:'Table',pos:[2.5,0.0,1.2],bbox:[1.2,0.8,0.8],conf:0.97,color:'#534AB7',bg:'#EEEDFE',rels:['right_of chair','near lamp','left_of desk'],score:0.79,vol:0.77},
+  {id:'obj_003',label:'Lamp',pos:[2.5,0.0,2.5],bbox:[0.3,0.3,1.5],conf:0.88,color:'#1D9E75',bg:'#E1F5EE',rels:['above table','near shelf'],score:0.83,vol:0.14},
+  {id:'obj_004',label:'Sofa',pos:[0.5,2.0,1.0],bbox:[2.0,0.8,1.0],conf:0.96,color:'#534AB7',bg:'#EEEDFE',rels:['near chair','left_of desk'],score:0.51,vol:1.60},
+  {id:'obj_005',label:'Shelf',pos:[4.0,2.0,2.0],bbox:[1.0,0.3,2.0],conf:0.91,color:'#534AB7',bg:'#EEEDFE',rels:['right_of desk','above tv'],score:0.38,vol:0.60},
+  {id:'obj_006',label:'Desk',pos:[3.5,3.5,1.1],bbox:[1.2,0.6,0.8],conf:0.89,color:'#B4B2A9',bg:'#F1EFE8',rels:['left_of shelf'],score:0.22,vol:0.58},
+  {id:'obj_007',label:'TV',pos:[0.0,3.5,1.8],bbox:[1.4,0.1,0.9],conf:0.93,color:'#BA7517',bg:'#FAEEDA',rels:['below shelf'],score:0.19,vol:0.13},
+  {id:'obj_008',label:'Plant',pos:[4.5,2.0,0.5],bbox:[0.4,0.4,0.5],conf:0.79,color:'#3B6D11',bg:'#EAF3DE',rels:['near shelf'],score:0.14,vol:0.08},
+];
+
+const AGENTS = [
+  {name:'Decomposition',state:'done',stateLabel:'Complete',output:'2 sub-questions generated\n— "What is left of table?"\n— "What is near lamp?"',fn:'decomposition.py',time:'0.18s'},
+  {name:'Spatial parser',state:'done',stateLabel:'Complete',output:'constraints extracted\n{relation:"left_of",target:"table"}\n{relation:"near",target:"lamp"}',fn:'spatial_parser.py',time:'0.21s'},
+  {name:'Retrieval',state:'done',stateLabel:'Complete',output:'top-5 nodes scored\nα·sem + β·spatial + γ·dist\nbest: Chair (0.91)',fn:'retriever.py',time:'0.14s'},
+  {name:'GoT reasoning',state:'done',stateLabel:'Complete',output:'3 paths expanded (depth=2)\nwinning: Table→Chair→Lamp\npath score: 0.74',fn:'got_engine.py',time:'0.29s'},
+  {name:'Counterfactual',state:'done',stateLabel:'Skipped',output:'query has no removal clause\n— is_triggered() → False\ngraph unchanged',fn:'counterfactual.py',time:'0.02s'},
+  {name:'Verifier',state:'done',stateLabel:'Complete',output:'3/3 checks passed\n✓ answer in graph\n✓ path valid · conf 0.87',fn:'verifier.py',time:'0.06s'},
+];
+
+const RETRIEVED = [
+  {label:'Chair',rel:'left_of',score:0.91,color:'#534AB7',bg:'#EEEDFE'},
+  {label:'Lamp',rel:'near',score:0.83,color:'#1D9E75',bg:'#E1F5EE'},
+  {label:'Table',rel:'anchor',score:0.79,color:'#534AB7',bg:'#EEEDFE'},
+  {label:'Sofa',rel:'near',score:0.51,color:'#534AB7',bg:'#EEEDFE'},
+  {label:'Shelf',rel:'right_of',score:0.38,color:'#888780',bg:'#F1EFE8'},
+];
+
+const GOT_PATH = ['Table','left_of','Chair','near','Lamp'];
+
+const VERIFIER = [
+  {label:'Answer exists in graph',pass:true},
+  {label:'Reasoning steps non-empty',pass:true},
+  {label:'Edge relation consistent',pass:true},
+];
+
+const DET_DATA = {
+  det: OBJECTS,
+  bbox: [
+    {label:'Chair',dims:'0.6×0.6×1.0m',pts:312,pos:'(1.0,0.0,1.0)'},
+    {label:'Table',dims:'1.2×0.8×0.8m',pts:891,pos:'(2.5,0.0,1.2)'},
+    {label:'Lamp',dims:'0.3×0.3×1.5m',pts:143,pos:'(2.5,0.0,2.5)'},
+    {label:'Sofa',dims:'2.0×0.8×1.0m',pts:1240,pos:'(0.5,2.0,1.0)'},
+    {label:'Shelf',dims:'1.0×0.3×2.0m',pts:445,pos:'(4.0,2.0,2.0)'},
+    {label:'Desk',dims:'1.2×0.6×0.8m',pts:567,pos:'(3.5,3.5,1.1)'},
+    {label:'TV',dims:'1.4×0.1×0.9m',pts:204,pos:'(0.0,3.5,1.8)'},
+    {label:'Plant',dims:'0.4×0.4×0.5m',pts:88,pos:'(4.5,2.0,0.5)'},
+  ],
+  rel: [
+    {src:'Chair',rel:'left_of',tgt:'Table',conf:1.0},
+    {src:'Table',rel:'left_of',tgt:'Desk',conf:1.0},
+    {src:'Lamp',rel:'above',tgt:'Table',conf:1.0},
+    {src:'Shelf',rel:'above',tgt:'TV',conf:1.0},
+    {src:'Chair',rel:'near',tgt:'Sofa',conf:0.91},
+    {src:'Table',rel:'near',tgt:'Lamp',conf:0.88},
+    {src:'Plant',rel:'near',tgt:'Shelf',conf:0.82},
+    {src:'Desk',rel:'right_of',tgt:'Table',conf:1.0},
+  ]
+};
+
+let modes = ['Image','ScanNet','Synthetic'];
+let modeIdx = 0;
+let selectedObj = null;
+let currentDetTab = 'det';
+
+function switchMode(){
+  modeIdx=(modeIdx+1)%modes.length;
+  document.getElementById('mode-lbl').textContent=modes[modeIdx];
+}
+
+function runPipeline(){
+  sendPrompt('Run the GeoAgent pipeline on query: '+document.getElementById('qinput').value);
+}
+
+function focusStage(i){
+  const labels=['Depth estimation: ZoeDepth-NK outputs metric depth in meters per pixel, no scale ambiguity.',
+  'Point cloud: Open3D unprojects RGB+Depth using camera intrinsics to 187k 3D points.',
+  'Object detection: GroundingDINO finds 8 objects above conf 0.35, SAM generates per-pixel masks.',
+  '3D bbox extraction: each SAM mask projected into point cloud, centroid and dims computed.',
+  'Scene graph: NetworkX DiGraph with 8 nodes and 14 directed edges across 6 relation types.',
+  'Multi-agent: LangGraph StateGraph runs 5 agents in sequence, GoT selects best reasoning path.'];
+  document.getElementById('obj-info').textContent=labels[i];
+}
+
+function buildScene(){
+  const canvas=document.getElementById('scene-canvas');
+  canvas.innerHTML='';
+  const W=canvas.offsetWidth||440, H=200;
+  const maxVol=Math.max(...OBJECTS.map(o=>o.vol));
+  const minR=12, maxR=26;
+  const padX=30, padY=20;
+  const xs=OBJECTS.map(o=>o.pos[0]), ys=OBJECTS.map(o=>o.pos[1]);
+  const xMin=Math.min(...xs),xMax=Math.max(...xs),yMin=Math.min(...ys),yMax=Math.max(...ys);
+  const scaleX=(W-2*padX)/(xMax-xMin||1), scaleY=(H-2*padY)/(yMax-yMin||1);
+
+  const EDGES=[
+    [0,1,'#534AB7'],[1,4,'#534AB7'],[2,1,'#D85A30'],[4,6,'#D85A30'],
+    [0,3,'#1D9E75'],[1,2,'#1D9E75'],[7,4,'#1D9E75']
+  ];
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('width','100%');svg.setAttribute('height',H);
+  svg.style.position='absolute';svg.style.top='0';svg.style.left='0';
+  const positions=OBJECTS.map(o=>{
+    const r=minR+((o.vol/maxVol)*(maxR-minR));
+    return {
+      cx:padX+(o.pos[0]-xMin)*scaleX,
+      cy:padY+(o.pos[1]-yMin)*scaleY,
+      r
+    };
+  });
+
+  EDGES.forEach(([a,b,col])=>{
+    const pa=positions[a],pb=positions[b];
+    const line=document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1',pa.cx);line.setAttribute('y1',pa.cy);
+    line.setAttribute('x2',pb.cx);line.setAttribute('y2',pb.cy);
+    line.setAttribute('stroke',col);line.setAttribute('stroke-width','1');
+    line.setAttribute('stroke-opacity','0.45');
+    svg.appendChild(line);
+  });
+  canvas.appendChild(svg);
+
+  OBJECTS.forEach((obj,i)=>{
+    const {cx,cy,r}=positions[i];
+    const el=document.createElement('div');
+    el.className='obj-bubble';
+    el.style.cssText=`width:${r*2}px;height:${r*2}px;left:${cx-r}px;top:${cy-r}px;background:${obj.bg};border-color:${obj.color};`;
+    el.innerHTML=`<div class="obj-label" style="color:${obj.color}">${obj.label}</div>
+    <div class="obj-size" style="color:${obj.color}">${obj.bbox[0].toFixed(1)}×${obj.bbox[1].toFixed(1)}</div>`;
+    el.onclick=()=>selectObj(i,el);
+    canvas.appendChild(el);
+  });
+}
+
+function selectObj(i,el){
+  document.querySelectorAll('.obj-bubble').forEach(b=>b.classList.remove('selected-obj'));
+  el.classList.add('selected-obj');
+  const o=OBJECTS[i];
+  document.getElementById('obj-info').textContent=
+    `${o.label} — pos (${o.pos.join(', ')}) · bbox ${o.bbox.join('×')}m · conf ${o.conf.toFixed(2)} · relations: ${o.rels.join(', ')}`;
+}
+
+function buildAgents(){
+  const grid=document.getElementById('agent-grid');
+  grid.innerHTML='';
+  AGENTS.forEach(a=>{
+    const stClass=a.stateLabel==='Skipped'?'idle':a.state==='done'?'done':'running';
+    const stColor=stClass==='done'?'#st-done':stClass==='running'?'#st-run':'#st-idle';
+    const div=document.createElement('div');
+    div.className=`agent-card ${stClass}`;
+    div.innerHTML=`<div class="agent-name">${a.name}</div>
+    <div class="agent-state ${stClass==='done'?'st-done':stClass==='running'?'st-run':'st-idle'}">${a.stateLabel} · ${a.time}</div>
+    <div class="agent-output">${a.output.replace(/\n/g,'<br>')}</div>
+    <div style="margin-top:5px;font-size:9px;color:var(--color-text-tertiary)">${a.fn}</div>`;
+    div.onclick=()=>sendPrompt('Deep dive on the '+a.name+' agent: how does it work and what does it output?');
+    grid.appendChild(div);
+  });
+}
+
+function buildRetrieved(){
+  const panel=document.getElementById('ret-panel');
+  panel.innerHTML='';
+  RETRIEVED.forEach(n=>{
+    const div=document.createElement('div');
+    div.className='node-item';
+    const pct=Math.round(n.score*100);
+    div.innerHTML=`<div class="node-dot" style="background:${n.color}"></div>
+    <div class="node-lbl">${n.label}</div>
+    <div class="node-rel">${n.rel}</div>
+    <div style="flex:1;margin:0 8px;height:4px;background:var(--color-border-tertiary);border-radius:2px"><div style="width:${pct}%;height:4px;border-radius:2px;background:${n.color}"></div></div>
+    <div class="node-score">${n.score.toFixed(2)}</div>`;
+    div.onclick=()=>sendPrompt('Tell me more about why '+n.label+' was retrieved with relation '+n.rel);
+    panel.appendChild(div);
+  });
+}
+
+function buildPath(){
+  const chain=document.getElementById('path-chain');
+  chain.innerHTML='';
+  GOT_PATH.forEach((s,i)=>{
+    const el=document.createElement(i%2===0?'div':'span');
+    if(i%2===0){el.className='pn';}
+    else{el.className='pa';el.textContent='→ '+s+' →';el.style.cssText='font-size:10px;color:var(--color-text-tertiary);margin:0 2px';}
+    if(i%2===0) el.textContent=s;
+    chain.appendChild(el);
+  });
+}
+
+function buildVerifier(){
+  const vc=document.getElementById('verifier-checks');
+  vc.innerHTML='';
+  VERIFIER.forEach(v=>{
+    const div=document.createElement('div');
+    div.style.cssText='display:flex;align-items:center;gap:8px;font-size:11px';
+    const dot=document.createElement('div');
+    dot.style.cssText=`width:8px;height:8px;border-radius:50%;background:${v.pass?'#1D9E75':'#E24B4A'};flex-shrink:0`;
+    const lbl=document.createElement('span');
+    lbl.style.color='var(--color-text-secondary)';
+    lbl.textContent=v.label;
+    div.appendChild(dot);div.appendChild(lbl);
+    vc.appendChild(div);
+  });
+}
+
+function switchDetTab(tab,el){
+  currentDetTab=tab;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  el.classList.add('on');
+  renderDetPanel();
+}
+
+function renderDetPanel(){
+  const panel=document.getElementById('det-panel');
+  panel.innerHTML='';
+  if(currentDetTab==='det'){
+    OBJECTS.forEach(o=>{
+      const cClass=o.conf>=0.9?'conf-hi':o.conf>=0.75?'conf-mid':'conf-low';
+      const div=document.createElement('div');
+      div.className='det-item';
+      div.innerHTML=`<div class="det-icon" style="background:${o.bg};color:${o.color}">${o.label[0]}</div>
+      <div class="det-body"><div class="det-name">${o.label}</div>
+      <div class="det-meta">pos (${o.pos.join(', ')}) · bbox ${o.bbox.join('×')}</div></div>
+      <div class="det-conf ${cClass}">${(o.conf*100).toFixed(0)}%</div>`;
+      panel.appendChild(div);
+    });
+  } else if(currentDetTab==='bbox'){
+    DET_DATA.bbox.forEach(b=>{
+      const div=document.createElement('div');
+      div.style.cssText='display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border-radius:6px;background:var(--color-background-secondary);margin-bottom:4px;font-size:11px';
+      div.innerHTML=`<span style="font-weight:500;color:var(--color-text-primary);min-width:48px">${b.label}</span>
+      <span style="color:var(--color-text-secondary)">${b.dims}</span>
+      <span style="color:var(--color-text-tertiary)">${b.pts}pts</span>
+      <span style="color:var(--color-text-tertiary)">${b.pos}</span>`;
+      panel.appendChild(div);
+    });
+  } else {
+    DET_DATA.rel.forEach(r=>{
+      const col=r.rel.includes('left')||r.rel.includes('right')?'#534AB7':r.rel.includes('near')?'#1D9E75':'#D85A30';
+      const div=document.createElement('div');
+      div.style.cssText='display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:6px;background:var(--color-background-secondary);margin-bottom:4px;font-size:11px';
+      div.innerHTML=`<span style="font-weight:500;color:var(--color-text-primary)">${r.src}</span>
+      <span style="padding:2px 7px;border-radius:3px;font-size:10px;font-weight:500;background:${col}22;color:${col}">${r.rel}</span>
+      <span style="font-weight:500;color:var(--color-text-primary)">${r.tgt}</span>
+      <span style="margin-left:auto;color:var(--color-text-tertiary)">${r.conf.toFixed(2)}</span>`;
+      panel.appendChild(div);
+    });
+  }
+}
+
+buildScene();
+buildAgents();
+buildRetrieved();
+buildPath();
+buildVerifier();
+renderDetPanel();
+</script>

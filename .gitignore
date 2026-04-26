@@ -1,0 +1,19 @@
+# Data
+data/
+# Python
+__pycache__/
+*.pyc
+.env
+backend.log
+yolov8n.pt
+
+# Node
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+
+# Config
+configs/custom_config.yaml
+
+# System
+.DS_Store
