@@ -86,6 +86,26 @@ The project utilizes the **3D Scene Graph** as a deterministic oracle.
 - **Deterministic ORM**: Rewards are not based on "LLM gut feeling" but on physical adjacency, intersection, and coordinates.
 - **Ground Truth**: If the model claims an object is "left of the sofa," the system verifies this against the physical bounding boxes in the database.
 
+### 5. 🛡️ 5-Check Verifier Logic
+The `VerifierAgent` ensures that no hallucinated or ungrounded responses reach the user:
+1. **Node Check**: Does the predicted answer exist in the current scene's node list?
+2. **Path Check**: Is there a valid graph traversal path from the seed object to the answer?
+3. **Relation Check**: Does the target relation (e.g., `near`) exist in the graph between the answer and its context?
+4. **PRM Gate**: Does the average step score exceed the research threshold (default: `0.6`)?
+5. **Reward Gate**: Is the combined ORM + PRM total reward sufficient for a "Verified" status?
+
+---
+
+## 📈 Reward Metrics
+
+The system computes a composite reward $R$ for every reasoning trace:
+
+$$R = \omega_{prm} \cdot \bar{S}_{step} + \omega_{orm} \cdot O_{verified} + \omega_{path} \cdot C_{path}$$
+
+*   $\bar{S}_{step}$: Mean PRM score across all reasoning steps.
+*   $O_{verified}$: Binary outcome reward from the Graph Oracle.
+*   $C_{path}$: Consistency score based on Graph shortest-path distance.
+
 ---
 
 ## 🛠️ Technical Stack
