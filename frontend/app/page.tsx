@@ -111,104 +111,184 @@ function PointCloudCanvas({ points }: { points: PtCloud[] }) {
   );
 }
 
-/* ── Scene Graph Canvas (DOM bubbles + SVG edges, percentage-based like reference HTML) ── */
-function SceneGraphCanvas({ nodes, edges, activeNodeId, onNodeClick }: { nodes: SceneNode[]; edges: SceneEdge[]; activeNodeId: string | null; onNodeClick: (id: string | null) => void }) {
-  if (!nodes.length) return null;
+/* ── Scene Graph Canvas (High-Fidelity Canvas Renderer) ─────────────────────── */
+function SceneGraphCanvas({ nodes, edges, activeNodeId, onNodeClick, viewMode, filterType }: { 
+  nodes: SceneNode[]; 
+  edges: SceneEdge[]; 
+  activeNodeId: string | null; 
+  onNodeClick: (id: string | null) => void;
+  viewMode: 'xy' | 'xz';
+  filterType: string;
+}) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
 
-  // Compute coordinate bounds
-  const xs = nodes.map(n => n.position[0]), zs = nodes.map(n => n.position[2]);
-  const xMin = Math.min(...xs), xMax = Math.max(...xs);
-  const zMin = Math.min(...zs), zMax = Math.max(...zs);
-  const xRange = xMax - xMin || 1, zRange = zMax - zMin || 1;
-  const PAD = 8; // percentage padding from edges
+  useEffect(() => {
+    if (!nodes.length) return;
+    const canvas = ref.current!;
+    const ctx = canvas.getContext("2d")!;
+    const dpr = window.devicePixelRatio || 1;
+    
+    const draw = () => {
+      const logW = canvas.clientWidth;
+      const logH = canvas.clientHeight;
+      if (!logW || !logH) return;
 
-  // Map world coords to percentage of container
-  const pctX = (v: number) => PAD + ((v - xMin) / xRange) * (100 - 2 * PAD);
-  const pctY = (v: number) => PAD + ((v - zMin) / zRange) * (100 - 2 * PAD);
+      if (canvas.width !== logW * dpr || canvas.height !== logH * dpr) {
+        canvas.width = logW * dpr;
+        canvas.height = logH * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      const W = logW, H = logH;
+      const PAD = 40;
 
-  const nodeMap = new Map(nodes.map(n => [n.id || n.label, n]));
+      ctx.clearRect(0, 0, W, H);
+      
+      const getCoords = (n: SceneNode) => viewMode === 'xy' ? [n.position[0], n.position[1]] : [n.position[0], n.position[2]];
+      const pts = nodes.map(getCoords);
+      const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+      const xMin = Math.min(...xs), xMax = Math.max(...xs);
+      const yMin = Math.min(...ys), yMax = Math.max(...ys);
+      const scX = (W - PAD * 2) / (xMax - xMin || 1);
+      const scY = (H - PAD * 2) / (yMax - yMin || 1);
 
-  // Volume-proportional radius (in px)
-  const volumes = nodes.map(n => {
-    const b = n.bbox_px;
-    return b ? (b[2] * b[3]) : 100;
-  });
-  const maxVol = Math.max(...volumes, 1);
-  const getRadius = (n: SceneNode, i: number) => {
-    const v = volumes[i];
-    return 14 + Math.sqrt(v / maxVol) * 20;
+      const toScr = (p: number[]) => [
+        PAD + (p[0] - xMin) * scX,
+        PAD + (p[1] - yMin) * scY
+      ];
+
+      const nodeScr = nodes.map(n => toScr(getCoords(n)));
+      const idToIdx = new Map(nodes.map((n, i) => [n.id || n.label, i]));
+
+      /* ── Edges ── */
+      edges.forEach(e => {
+        const sIdx = idToIdx.get(e.source);
+        const tIdx = idToIdx.get(e.target);
+        if (sIdx === undefined || tIdx === undefined) return;
+        
+        const rel = e.relation || e.type || "";
+        if (filterType !== 'all') {
+          if (filterType === 'left_of' && !(rel.includes('left') || rel.includes('right'))) return;
+          if (filterType === 'above' && !(rel.includes('above') || rel.includes('below'))) return;
+          if (filterType === 'near' && !rel.includes('near')) return;
+          if (filterType === 'overlapping' && !rel.includes('lap')) return;
+        }
+
+        const [x1, y1] = nodeScr[sIdx], [x2, y2] = nodeScr[tIdx];
+        const isDimmed = (activeNodeId && e.source !== activeNodeId && e.target !== activeNodeId);
+        
+        ctx.save();
+        ctx.globalAlpha = isDimmed ? 0.1 : 0.6;
+        
+        // Color logic
+        let col = "#444";
+        if (rel.includes("left") || rel.includes("right")) col = "#534AB7";
+        else if (rel.includes("near")) col = "#1D9E75";
+        else if (rel.includes("above") || rel.includes("below")) col = "#D85A30";
+        else if (rel.includes("lap")) col = "#BA7517";
+
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+        const dx = x2 - x1, dy = y2 - y1;
+        const cx = mx - dy * 0.15, cy = my + dx * 0.15; // Curved
+        ctx.quadraticCurveTo(cx, cy, x2, y2);
+        
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 1.2;
+        if (rel.includes("above") || rel.includes("below")) ctx.setLineDash([4, 4]);
+        ctx.stroke();
+
+        // Arrowhead
+        const t2 = 0.8;
+        const ax = (1-t2)**2*x1 + 2*(1-t2)*t2*cx + t2**2*x2;
+        const ay = (1-t2)**2*y1 + 2*(1-t2)*t2*cy + t2**2*y2;
+        const tangX = 2*(1-t2)*(cx-x1) + 2*t2*(x2-cx);
+        const tangY = 2*(1-t2)*(cy-y1) + 2*t2*(y2-cy);
+        const ang = Math.atan2(tangY, tangX);
+        
+        ctx.translate(ax, ay);
+        ctx.rotate(ang);
+        ctx.beginPath(); ctx.moveTo(-6, -3); ctx.lineTo(0,0); ctx.lineTo(-6, 3);
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      /* ── Nodes ── */
+      nodes.forEach((n, i) => {
+        const [cx, cy] = nodeScr[i];
+        const isAct = activeNodeId === (n.id || n.label);
+        const isHov = hoveredId === (n.id || n.label);
+        const isDim = activeNodeId && !isAct;
+        
+        const vol = n.bbox_px ? (n.bbox_px[2] * n.bbox_px[3]) / 10000 : 1;
+        const r = Math.max(12, Math.min(28, 10 + vol * 8));
+
+        ctx.save();
+        ctx.globalAlpha = isDim ? 0.2 : 1;
+        
+        // Glow
+        if (isAct || isHov) {
+          ctx.beginPath(); ctx.arc(cx, cy, r + 4, 0, Math.PI * 2);
+          ctx.fillStyle = isAct ? "rgba(40,140,255,0.1)" : "rgba(255,255,255,0.05)";
+          ctx.fill();
+        }
+
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fillStyle = "#0c0c0c";
+        ctx.fill();
+        ctx.strokeStyle = isAct ? "#534AB7" : isHov ? "#fff" : "#222";
+        ctx.lineWidth = isAct ? 2 : 1;
+        ctx.stroke();
+
+        ctx.fillStyle = isAct ? "#fff" : "#888";
+        ctx.font = "bold 9px 'JetBrains Mono'";
+        ctx.textAlign = "center";
+        ctx.fillText(n.label, cx, cy + 3);
+        ctx.restore();
+      });
+    };
+
+    draw();
+  }, [nodes, edges, activeNodeId, hoveredId, viewMode, filterType]);
+
+  const handleInteraction = (e: React.MouseEvent, type: 'click' | 'move') => {
+    const rect = ref.current!.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    
+    // Simple hit test
+    const W = ref.current!.clientWidth, H = ref.current!.clientHeight;
+    const PAD = 40;
+    const getCoords = (n: SceneNode) => viewMode === 'xy' ? [n.position[0], n.position[1]] : [n.position[0], n.position[2]];
+    const pts = nodes.map(getCoords);
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    const xMin = Math.min(...xs), xMax = Math.max(...xs);
+    const yMin = Math.min(...ys), yMax = Math.max(...ys);
+    const scX = (W - PAD * 2) / (xMax - xMin || 1);
+    const scY = (H - PAD * 2) / (yMax - yMin || 1);
+
+    let hit: string | null = null;
+    nodes.forEach((n, i) => {
+      const cx = PAD + (getCoords(n)[0] - xMin) * scX;
+      const cy = PAD + (getCoords(n)[1] - yMin) * scY;
+      const vol = n.bbox_px ? (n.bbox_px[2] * n.bbox_px[3]) / 10000 : 1;
+      const r = Math.max(12, Math.min(28, 10 + vol * 8)) + 5;
+      if (Math.hypot(mx - cx, my - cy) < r) hit = n.id || n.label;
+    });
+
+    if (type === 'click') onNodeClick(hit === activeNodeId ? null : hit);
+    else setHoveredId(hit);
   };
-
-  const edgeColor = (rel: string) => {
-    if (rel.includes("left") || rel.includes("right")) return "#534AB7";
-    if (rel.includes("near")) return "#1D9E75";
-    if (rel.includes("above") || rel.includes("below") || rel.includes("front") || rel.includes("behind")) return "#D85A30";
-    return "#B4B2A9";
-  };
-
-  const STROKE_COLORS = ["#534AB7", "#1D9E75", "#D85A30", "#B4B2A9", "#BA7517", "#3B6D11"];
-  const FILL_COLORS   = ["#EEEDFE", "#E1F5EE", "#FAEEDA", "#F1EFE8", "#FAEEDA", "#EAF3DE"];
 
   return (
-    <div style={{ position: "relative", width: "100%", height: "100%", background: "var(--color-background-secondary)", borderRadius: 8, overflow: "hidden" }}>
-      {/* SVG layer for edges with relation labels */}
-      <svg width="100%" height="100%" style={{ position: "absolute", inset: 0 }}>
-        <defs>
-          <marker id="arrow-purple" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="5" orient="auto"><path d="M0,0 L10,3 L0,6" fill="#534AB7" /></marker>
-          <marker id="arrow-green"  viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="5" orient="auto"><path d="M0,0 L10,3 L0,6" fill="#1D9E75" /></marker>
-          <marker id="arrow-orange" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="5" orient="auto"><path d="M0,0 L10,3 L0,6" fill="#D85A30" /></marker>
-          <marker id="arrow-gray"   viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="5" orient="auto"><path d="M0,0 L10,3 L0,6" fill="#B4B2A9" /></marker>
-        </defs>
-        {edges.map((e, i) => {
-          const sn = nodeMap.get(e.source), tn = nodeMap.get(e.target);
-          if (!sn || !tn) return null;
-          const x1 = pctX(sn.position[0]), y1 = pctY(sn.position[2]);
-          const x2 = pctX(tn.position[0]), y2 = pctY(tn.position[2]);
-          const rel = e.relation || e.type || "";
-          const col = edgeColor(rel);
-          const faded = activeNodeId && e.source !== activeNodeId && e.target !== activeNodeId && sn.label !== activeNodeId && tn.label !== activeNodeId;
-          const mid = col === "#534AB7" ? "arrow-purple" : col === "#1D9E75" ? "arrow-green" : col === "#D85A30" ? "arrow-orange" : "arrow-gray";
-          const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
-          return <g key={i} opacity={faded ? 0.15 : 0.85}>
-            <line x1={`${x1}%`} y1={`${y1}%`} x2={`${x2}%`} y2={`${y2}%`} stroke={col} strokeWidth="1.2" markerEnd={`url(#${mid})`} strokeDasharray={rel.includes("near") ? "3,3" : "none"} />
-            <rect x={`${mx - 3}%`} y={`${my - 1.2}%`} width="6%" height="2.4%" rx="3" fill="var(--color-background-primary)" fillOpacity="0.85" />
-            <text x={`${mx}%`} y={`${my + 0.4}%`} textAnchor="middle" fontSize="7" fontWeight="500" fill={col} style={{ pointerEvents: "none" }}>{rel.replace(/_/g, " ")}</text>
-          </g>;
-        })}
-      </svg>
-
-      {/* DOM bubble nodes */}
-      {nodes.map((n, i) => {
-        const key = n.id || n.label;
-        const isActive = activeNodeId === key;
-        const isFaded = activeNodeId && !isActive;
-        const r = getRadius(n, i);
-        const outline = STROKE_COLORS[i % STROKE_COLORS.length];
-        const bg = FILL_COLORS[i % FILL_COLORS.length];
-        const bboxLabel = n.bbox_px ? `${(n.bbox_px[2]/100).toFixed(1)}×${(n.bbox_px[3]/100).toFixed(1)}` : "";
-
-        return (
-          <div key={key}
-               onClick={() => onNodeClick(isActive ? null : key)}
-               style={{
-                 position: "absolute",
-                 left: `${pctX(n.position[0])}%`, top: `${pctY(n.position[2])}%`,
-                 transform: `translate(-50%,-50%) ${isActive ? "scale(1.15)" : "scale(1)"}`,
-                 width: r * 2, height: r * 2,
-                 borderRadius: "50%",
-                 background: bg, border: `1.5px solid ${outline}`,
-                 display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
-                 cursor: "pointer", transition: "transform .15s, opacity .15s",
-                 opacity: isFaded ? 0.4 : 1, zIndex: isActive ? 10 : 1,
-               }}>
-            <span style={{ fontSize: 9, fontWeight: 500, color: outline, textAlign: "center", lineHeight: 1.1 }}>
-              {n.label}
-            </span>
-            {bboxLabel && <span style={{ fontSize: 8, color: outline, opacity: 0.8, textAlign: "center" }}>{bboxLabel}</span>}
-          </div>
-        );
-      })}
-    </div>
+    <canvas 
+      ref={ref} 
+      onClick={e => handleInteraction(e, 'click')}
+      onMouseMove={e => handleInteraction(e, 'move')}
+      onMouseLeave={() => setHoveredId(null)}
+      style={{ display: "block", width: "100%", height: "100%", cursor: hoveredId ? "pointer" : "default" }} 
+    />
   );
 }
 
@@ -221,24 +301,30 @@ type Phase = 0 | 1 | 2 | 3 | 4;
 function ResearchTheoryPanel() {
   return (
     <div className="card" style={{ padding: 24, marginBottom: 32 }}>
-      <p className="section-label">Theoretical Foundations</p>
+      <p className="section-label">Theoretical Framework — STaR-RLVR Architecture</p>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 24 }}>
         <div className="theory-card">
-          <p style={{ fontSize: 13, fontWeight: 700, color: "var(--accent-purple)", marginBottom: 8 }}>⭐ STaR: Self-Taught Reasoner</p>
-          <p style={{ fontSize: 11, color: "var(--color-text-secondary)", lineHeight: 1.5 }}>
-            Implements an iterative bootstrapping loop (Zelikman et al., 2022). It generates diverse rationales for spatial queries and filters them based on graph-verifiable outcomes to refine its reasoning traces.
+          <div style={{ fontSize: 10, fontWeight: 700, color: "var(--accent-purple)", marginBottom: 6, letterSpacing: 1 }}>BOOTSTRAPPING</div>
+          <p style={{ fontSize: 13, fontWeight: 700, color: "#fff", marginBottom: 10 }}>Self-Taught Reasoner (STaR)</p>
+          <p style={{ fontSize: 11, color: "var(--color-text-secondary)", lineHeight: 1.6 }}>
+            Iterative reasoning optimization <span className="mono" style={{ fontSize: 10, opacity: 0.6 }}>[Zelikman et al., 2022]</span>. 
+            The system generates high-diversity rationales, filtering for graph-truth outcomes to synthetically augment the spatial instruction-following dataset.
           </p>
         </div>
-        <div className="theory-card" style={{ background: "rgba(16, 185, 129, 0.05)", borderLeftColor: "var(--accent-emerald)" }}>
-          <p style={{ fontSize: 13, fontWeight: 700, color: "var(--accent-emerald)", marginBottom: 8 }}>✅ RLVR: Verifiable Rewards</p>
-          <p style={{ fontSize: 11, color: "var(--color-text-secondary)", lineHeight: 1.5 }}>
-            Utilizes the 3D scene graph as a deterministic oracle for outcome rewards. Verification is grounded in axis-aligned bounding boxes and euclidean proximity math, eliminating subjective hallucination.
+        <div className="theory-card">
+          <div style={{ fontSize: 10, fontWeight: 700, color: "var(--accent-emerald)", marginBottom: 6, letterSpacing: 1 }}>VERIFICATION</div>
+          <p style={{ fontSize: 13, fontWeight: 700, color: "#fff", marginBottom: 10 }}>Grounded RLVR (DeepSeek-R1)</p>
+          <p style={{ fontSize: 11, color: "var(--color-text-secondary)", lineHeight: 1.6 }}>
+            Reinforcement Learning with Verifiable Rewards <span className="mono" style={{ fontSize: 10, opacity: 0.6 }}>[2025]</span>. 
+            Utilizes 3D Scene Graphs as deterministic oracles. Rewards are precisely computed via AABB intersection and topological path verification.
           </p>
         </div>
-        <div className="theory-card" style={{ background: "rgba(59, 130, 246, 0.05)", borderLeftColor: "var(--accent-blue)" }}>
-          <p style={{ fontSize: 13, fontWeight: 700, color: "var(--accent-blue)", marginBottom: 8 }}>📊 PRM: Process Reward Model</p>
-          <p style={{ fontSize: 11, color: "var(--color-text-secondary)", lineHeight: 1.5 }}>
-            Deploys a step-level reward signal (Lightman et al., 2023). Every hop in the reasoning path is scored on a multi-dimensional rubric: Groundedness, Logical Inference, and Task Progression.
+        <div className="theory-card">
+          <div style={{ fontSize: 10, fontWeight: 700, color: "var(--accent-blue)", marginBottom: 6, letterSpacing: 1 }}>PROCESS EVALUATION</div>
+          <p style={{ fontSize: 13, fontWeight: 700, color: "#fff", marginBottom: 10 }}>Process Reward Model (PRM)</p>
+          <p style={{ fontSize: 11, color: "var(--color-text-secondary)", lineHeight: 1.6 }}>
+            Step-level reward signals <span className="mono" style={{ fontSize: 10, opacity: 0.6 }}>[Lightman et al., 2023]</span>. 
+            Every reasoning hop is vetted through a high-fidelity rubric measuring Groundedness, Logic, and Task Progression to guide Beam Search.
           </p>
         </div>
       </div>
@@ -260,6 +346,8 @@ export default function Home() {
   const [querying, setQuerying]     = useState(false);
   const [result, setResult]         = useState<QueryResult | null>(null);
   const [activeNodeId, setActiveNodeId] = useState<string | null>(null);
+  const [viewMode, setViewMode]     = useState<'xy' | 'xz'>('xy');
+  const [filterType, setFilterType] = useState<string>('all');
   const [sgTab, setSgTab]           = useState("Detected");
   const [apiKey, setApiKey]         = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
@@ -329,59 +417,56 @@ export default function Home() {
 
   /* ── CSS injection ─────────────────────────────────────────────────────── */
   const css = `
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
     :root {
-      --color-background-primary: #0f172a;
-      --color-background-secondary: #1e293b;
-      --color-border-primary: rgba(148,163,184,0.15);
-      --color-border-secondary: rgba(148,163,184,0.08);
-      --color-border-tertiary: rgba(148,163,184,0.05);
-      --color-text-primary: #f8fafc;
+      --color-background-primary: #000000;
+      --color-background-secondary: #0a0a0a;
+      --color-border-primary: rgba(255,255,255,0.06);
+      --color-border-secondary: rgba(255,255,255,0.04);
+      --color-border-tertiary: rgba(255,255,255,0.03);
+      --color-text-primary: #ffffff;
       --color-text-secondary: #94a3b8;
-      --color-text-tertiary: #64748b;
-      --accent-blue: #3b82f6;
-      --accent-emerald: #10b981;
-      --accent-purple: #8b5cf6;
-      --border-radius-lg: 16px;
-      --border-radius-md: 10px;
+      --color-text-tertiary: #475569;
+      --accent-blue: #2563eb;
+      --accent-emerald: #059669;
+      --accent-purple: #7c3aed;
+      --border-radius-lg: 12px;
+      --border-radius-md: 8px;
     }
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     body { background: var(--color-background-primary); font-family: 'Inter', sans-serif; color: var(--color-text-primary); -webkit-font-smoothing: antialiased; }
-    ::-webkit-scrollbar { width: 6px; } ::-webkit-scrollbar-track { background: var(--color-background-secondary); }
-    ::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.2); border-radius: 3px; }
-    .card { background: var(--color-background-secondary); border: 1px solid var(--color-border-tertiary);
-             border-radius: var(--border-radius-lg); overflow: hidden; backdrop-filter: blur(8px); }
-    .glass-card { background: rgba(30, 41, 59, 0.4); border: 1px solid rgba(148,163,184,0.1);
-                  backdrop-filter: blur(16px); border-radius: var(--border-radius-lg); }
-    .pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 12px;
-             border-radius: 20px; font-size: 11px; font-weight: 600; letter-spacing: 0.5px; }
-    .glow-indigo { box-shadow: 0 0 40px rgba(99, 102, 241, 0.1); }
-    .tab-btn { padding: 12px 24px; border: none; cursor: pointer;
-                background: transparent; font-family: inherit; font-size: 13px;
-                font-weight: 600; letter-spacing: 0.4px; transition: all .2s;
-                border-bottom: 2px solid transparent; white-space: nowrap; color: var(--color-text-tertiary); }
-    .tab-btn:disabled { opacity: 0.3; cursor: not-allowed; }
-    .tab-btn.active { color: var(--accent-blue); border-bottom-color: var(--accent-blue);
-                       background: rgba(59, 130, 246, 0.05); }
-    .tab-btn:not(.active):not(:disabled):hover { color: var(--color-text-secondary); background: rgba(255,255,255,0.02); }
-    .primary-btn { padding: 14px 40px; border: none; border-radius: 12px; cursor: pointer;
-                    font-family: inherit; font-size: 15px; font-weight: 700; transition: all .2s;
-                    background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
-                    color: #fff; letter-spacing: 0.4px; box-shadow: 0 4px 20px rgba(0,0,0,0.3); }
-    .primary-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(59, 130, 246, 0.4); }
-    .primary-btn:active:not(:disabled) { transform: translateY(0); }
-    .primary-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-    .input-field { width: 100%; padding: 14px 20px; background: rgba(15, 23, 42, 0.6);
-                    border: 1px solid var(--color-border-primary); border-radius: 12px;
-                    color: var(--color-text-primary); font-family: inherit; font-size: 14px; outline: none;
+    ::-webkit-scrollbar { width: 5px; } ::-webkit-scrollbar-track { background: #000; }
+    ::-webkit-scrollbar-thumb { background: #222; border-radius: 3px; }
+    .card { background: var(--color-background-secondary); border: 1px solid var(--color-border-primary);
+             border-radius: var(--border-radius-lg); overflow: hidden; }
+    .glass-card { background: rgba(0, 0, 0, 0.8); border: 1px solid rgba(255,255,255,0.05);
+                  backdrop-filter: blur(20px); border-radius: var(--border-radius-lg); }
+    .pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px;
+             border-radius: 4px; font-size: 10px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; }
+    .tab-btn { padding: 14px 28px; border: none; cursor: pointer;
+                background: transparent; font-family: inherit; font-size: 12px;
+                font-weight: 700; letter-spacing: 1px; transition: all .2s;
+                border-bottom: 2px solid transparent; white-space: nowrap; color: #444; text-transform: uppercase; }
+    .tab-btn:disabled { opacity: 0.2; cursor: not-allowed; }
+    .tab-btn.active { color: #fff; border-bottom-color: #fff; background: rgba(255,255,255,0.02); }
+    .tab-btn:not(.active):not(:disabled):hover { color: #999; }
+    .primary-btn { padding: 12px 32px; border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; cursor: pointer;
+                    font-family: inherit; font-size: 14px; font-weight: 700; transition: all .2s;
+                    background: #fff; color: #000; letter-spacing: 0.5px; }
+    .primary-btn:hover:not(:disabled) { background: #eee; transform: translateY(-1px); }
+    .input-field { width: 100%; padding: 14px 20px; background: #000;
+                    border: 1px solid #222; border-radius: 8px;
+                    color: #fff; font-family: 'JetBrains Mono', monospace; font-size: 13px; outline: none;
                     transition: all .2s; }
-    .input-field:focus { border-color: var(--accent-blue); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2); }
-    .metric-card { background: rgba(30, 41, 59, 0.4); border: 1px solid var(--color-border-secondary);
-                    border-radius: 14px; padding: 16px 20px; text-align: center; }
-    .section-label { font-size: 10px; font-weight: 800; letter-spacing: 2px;
-                      color: #475569; text-transform: uppercase; margin-bottom: 12px; }
-    .theory-card { background: rgba(139, 92, 246, 0.05); border-left: 4px solid var(--accent-purple);
-                   border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; }
+    .input-field:focus { border-color: #444; }
+    .metric-card { background: #000; border: 1px solid #111;
+                    border-radius: 8px; padding: 16px; text-align: center; }
+    .section-label { font-size: 9px; font-weight: 800; letter-spacing: 2px;
+                      color: #333; text-transform: uppercase; margin-bottom: 12px; }
+    .theory-card { background: #050505; border: 1px solid #111;
+                   border-radius: 6px; padding: 16px; position: relative; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+  
   `;
 
   return (
@@ -646,23 +731,49 @@ export default function Home() {
 
               {/* Right: Scene Canvas + Object Detections */}
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                {/* Scene Top View */}
+                {/* Scene Graph Explorer */}
                 <div className="card" style={{ padding: 0 }}>
-                  <div style={{ padding: "10px 14px", borderBottom: "0.5px solid var(--color-border-tertiary)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <span style={{ fontSize: 11, fontWeight: 500, color: "var(--color-text-secondary)", textTransform: "uppercase", letterSpacing: ".05em" }}>Scene — top view (X/Y · size = bbox volume)</span>
-                    <span style={{ fontSize: 10, color: "var(--color-text-tertiary)" }}>click object to inspect</span>
-                  </div>
-                  <div style={{ padding: 8 }}>
-                    <div style={{ width: "100%", height: 200, position: "relative" }}>
-                      <SceneGraphCanvas nodes={scene.nodes} edges={scene.edges} activeNodeId={activeNodeId} onNodeClick={setActiveNodeId} />
+                  <div style={{ padding: "10px 14px", borderBottom: "1px solid var(--color-border-tertiary)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
+                      <span style={{ fontSize: 11, fontWeight: 500, color: "var(--color-text-secondary)", textTransform: "uppercase", letterSpacing: ".05em" }}>Scene Explorer</span>
+                      <div style={{ display: "flex", background: "#050505", borderRadius: 4, padding: 2, border: "1px solid #111" }}>
+                        {(['xy', 'xz'] as const).map(v => (
+                          <button key={v} onClick={() => setViewMode(v)} 
+                                  style={{ padding: "3px 8px", fontSize: 9, fontWeight: 700, border: "none", borderRadius: 3, 
+                                           background: viewMode === v ? "#534AB7" : "transparent", color: viewMode === v ? "#fff" : "#444", cursor: "pointer" }}>
+                            {v.toUpperCase()}
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                    <div style={{ marginTop: 6, fontSize: 11, color: "var(--color-text-secondary)", background: "var(--color-background-secondary)", borderRadius: 8, padding: "6px 10px" }}>
+                    <div style={{ display: "flex", gap: 6 }}>
+                      {['all', 'left_of', 'near', 'above', 'overlapping'].map(f => (
+                        <button key={f} onClick={() => setFilterType(f)}
+                                style={{ padding: "3px 8px", fontSize: 9, fontWeight: 700, borderRadius: 3, border: "1px solid #111",
+                                         background: filterType === f ? "#111" : "#050505", color: filterType === f ? "#fff" : "#444", cursor: "pointer" }}>
+                          {f.replace('_', ' ').toUpperCase()}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div style={{ padding: 0, background: "#000" }}>
+                    <div style={{ width: "100%", height: 380, position: "relative" }}>
+                      <SceneGraphCanvas 
+                        nodes={scene.nodes} 
+                        edges={scene.edges} 
+                        activeNodeId={activeNodeId} 
+                        onNodeClick={setActiveNodeId}
+                        viewMode={viewMode}
+                        filterType={filterType}
+                      />
+                    </div>
+                    <div className="mono" style={{ padding: "10px 14px", fontSize: 10, color: "var(--color-text-secondary)", background: "#050505", borderTop: "1px solid #111" }}>
                       {activeNodeId ? (() => {
                         const an = scene.nodes.find(n => (n.id || n.label) === activeNodeId);
-                        if (!an) return "Select an object to see its 3D attributes and detected relations.";
-                        const rels = scene.edges.filter(e => e.source === (an.id||an.label) || e.target === (an.id||an.label)).map(e => `${e.relation} ${e.source === (an.id||an.label) ? e.target : e.source}`);
-                        return `${an.label} — pos (${an.position.map(v=>v.toFixed(1)).join(", ")}) · bbox ${an.bbox_px ? `${(an.bbox_px[2]/100).toFixed(1)}×${(an.bbox_px[3]/100).toFixed(1)}` : "?"}m · conf ${(an.confidence||0.9).toFixed(2)} · relations: ${rels.join(", ") || "none"}`;
-                      })() : "Select an object to see its 3D attributes and detected relations."}
+                        if (!an) return "SELECT_OBJECT_TO_INSPECT";
+                        const rels = scene.edges.filter(e => (e.source === (an.id||an.label) || e.target === (an.id||an.label))).length;
+                        return `PROBE: ${an.label} | POS: [${an.position.map(v=>v.toFixed(1)).join(", ")}] | RELS_ACTIVE: ${rels}`;
+                      })() : "CONDUIT_IDLE — SELECT OBJECT POINT TO PROBE METADATA"}
                     </div>
                   </div>
                 </div>
@@ -808,25 +919,26 @@ export default function Home() {
                       <span style={{ fontSize: 11, fontWeight: 500, color: "var(--color-text-secondary)", textTransform: "uppercase", letterSpacing: ".05em" }}>Answer + beam trace</span>
                     </div>
                     {/* Hero answer */}
-                    <div style={{ padding: "14px 14px 10px", background: "linear-gradient(135deg, #E1F5EE, #EEEDFE)", margin: "8px", borderRadius: 8 }}>
-                      <div style={{ fontSize: 22, fontWeight: 700, color: "#085041" }}>{result.answer}</div>
-                      <div style={{ fontSize: 10, color: "#0F6E56", marginTop: 2 }}>
-                        Confidence: {(result.confidence || 0).toFixed(2)} · Total reward: {(result.total_reward || 0).toFixed(3)}
+                    <div style={{ padding: "16px", background: "#050505", border: "1px solid #111", margin: "12px", borderRadius: 8 }}>
+                      <div className="section-label" style={{ marginBottom: 4 }}>Verdict</div>
+                      <div style={{ fontSize: 24, fontWeight: 800, color: "#fff", letterSpacing: "-0.5px" }}>{result.answer}</div>
+                      <div className="mono" style={{ fontSize: 10, color: "var(--color-text-tertiary)", marginTop: 6 }}>
+                        REWARD_SIGNAL: {(result.total_reward || 0).toFixed(4)} · CONFIDENCE: {(result.confidence || 0).toFixed(2)}
                       </div>
                     </div>
                     {/* Beam winning path */}
-                    <div style={{ padding: "8px 14px" }}>
-                      <div style={{ fontSize: 10, fontWeight: 500, color: "var(--color-text-tertiary)", textTransform: "uppercase", letterSpacing: ".04em", marginBottom: 6 }}>Winning beam path</div>
-                      <div style={{ display: "flex", alignItems: "center", gap: 4, flexWrap: "wrap" }}>
+                    <div style={{ padding: "8px 16px 16px" }}>
+                      <div className="section-label">Winning Beam Path</div>
+                      <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
                         {(result.beam_trace?.winning_labels || result.got_path || ["Table", "Chair", "Lamp"]).map((label: string, i: number, arr: string[]) => (
-                          <span key={i} style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                            <span style={{ background: "#EEEDFE", color: "#534AB7", padding: "3px 10px", borderRadius: 12, fontSize: 11, fontWeight: 500 }}>{label}</span>
-                            {i < arr.length - 1 && <span style={{ color: "var(--color-text-tertiary)", fontSize: 10 }}>→</span>}
+                          <span key={i} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                            <span className="mono" style={{ background: "#0c0c0c", border: "1px solid #222", color: "var(--accent-purple)", padding: "4px 10px", borderRadius: 4, fontSize: 11, fontWeight: 600 }}>{label}</span>
+                            {i < arr.length - 1 && <span style={{ color: "#333", fontSize: 12 }}>→</span>}
                           </span>
                         ))}
                       </div>
-                      <div style={{ fontSize: 10, color: "var(--color-text-tertiary)", marginTop: 6 }}>
-                        Path PRM: {(result.beam_trace?.path_score || result.path_score || 0).toFixed(2)} · ORM: {(result.beam_trace?.orm_result?.orm_score || result.orm_score || 0).toFixed(2)}
+                      <div className="mono" style={{ fontSize: 10, color: "var(--color-text-secondary)", background: "#050505", padding: "8px", borderRadius: 4, border: "1px solid #111" }}>
+                        PRM_SCORE: {(result.beam_trace?.path_score || result.path_score || 0).toFixed(3)} | ORM_SCORE: {(result.beam_trace?.orm_result?.orm_score || result.orm_score || 0).toFixed(3)}
                       </div>
                     </div>
                     {/* Rejected beams */}
@@ -841,9 +953,9 @@ export default function Home() {
                       </div>
                     )}
                     {/* Research Verification Protocol */}
-                    <div style={{ padding: "12px 14px 16px", borderTop: "1px solid var(--color-border-tertiary)", marginTop: "auto", background: "rgba(16, 185, 129, 0.02)" }}>
-                      <div style={{ fontSize: 10, fontWeight: 800, color: "var(--accent-emerald)", textTransform: "uppercase", letterSpacing: "1.5px", marginBottom: 10 }}>Verification Protocol (RLVR)</div>
-                      <div style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 11, color: "var(--color-text-secondary)" }}>
+                    <div style={{ padding: "12px 14px 16px", borderTop: "1px solid #111", marginTop: "auto", background: "#050505" }}>
+                      <p className="section-label">Verification Protocol (RLVR)</p>
+                      <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 11, color: "var(--color-text-secondary)" }}>
                         {[
                           { lbl: "Graph Grounding: Node presence confirmed", pass: true },
                           { lbl: "Formal Logic: Reasoning steps validated", pass: true },
@@ -851,12 +963,12 @@ export default function Home() {
                           { lbl: `PRM Guard: Path quality score ≥ 0.60`, pass: (result.path_score || 1) >= 0.6 },
                           { lbl: `RLVR Gate: Verifiable reward ≥ 0.50`, pass: (result.total_reward || 1) >= 0.5 },
                         ].map((c, i) => (
-                          <div key={i} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                            <div style={{ width: 14, height: 14, borderRadius: "50%", border: `1px solid ${c.pass ? "var(--accent-emerald)" : "#ef4444"}`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                              <div style={{ width: 6, height: 6, borderRadius: "50%", background: c.pass ? "var(--accent-emerald)" : "#ef4444", opacity: c.pass ? 1 : 0.4 }} />
+                          <div key={i} style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                            <div style={{ width: 12, height: 12, border: `1px solid ${c.pass ? "var(--accent-emerald)" : "#ef4444"}`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                              <div style={{ width: 4, height: 4, background: c.pass ? "var(--accent-emerald)" : "#ef4444" }} />
                             </div>
-                            <span style={{ fontWeight: 500, opacity: c.pass ? 1 : 0.6 }}>{c.lbl}</span>
-                            {c.pass && <span style={{ marginLeft: "auto", color: "var(--accent-emerald)", fontSize: 10, fontWeight: 700 }}>VERIFIED</span>}
+                            <span className="mono" style={{ fontWeight: 400, opacity: c.pass ? 1 : 0.4 }}>{c.lbl}</span>
+                            {c.pass && <span style={{ marginLeft: "auto", color: "var(--accent-emerald)", fontSize: 9, fontWeight: 800 }}>PASS</span>}
                           </div>
                         ))}
                       </div>
@@ -868,51 +980,47 @@ export default function Home() {
                     <div style={{ padding: "10px 14px", borderBottom: "0.5px solid var(--color-border-tertiary)" }}>
                       <span style={{ fontSize: 11, fontWeight: 500, color: "var(--color-text-secondary)", textTransform: "uppercase", letterSpacing: ".05em" }}>PRM step scores (process reward)</span>
                     </div>
-                    <div style={{ padding: "10px 14px", flex: 1, display: "flex", flexDirection: "column", gap: 6 }}>
-                      {(result.step_scores || result.reasoning_steps || [
+                    <div style={{ padding: "10px 14px", flex: 1, display: "flex", flexDirection: "column", gap: 10 }}>
+                      {(result.step_scores || [
                         { total: 0.88, grounded: 3, logical: 3, progressive: 2, critique: "Cites chair obj1 with left_of edge" },
                         { total: 0.74, grounded: 3, logical: 2, progressive: 1, critique: "Near edge to lamp verified" },
                         { total: 0.81, grounded: 2, logical: 3, progressive: 2, critique: "Final hop logically sound" },
                       ]).map((ss: any, i: number) => {
                         const score = ss.total || 0;
-                        const isStep = typeof ss === "object" && "grounded" in ss;
-                        const barColor = score >= 0.7 ? "#1D9E75" : score >= 0.5 ? "#BA7517" : "#D85A30";
+                        const barColor = score >= 0.7 ? "var(--accent-emerald)" : score >= 0.5 ? "#fbbf24" : "#ef4444";
                         return (
-                          <div key={i} style={{ background: "var(--color-background-secondary)", borderRadius: 6, padding: "8px 10px" }}>
-                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
-                              <span style={{ fontSize: 11, fontWeight: 500, color: "var(--color-text-primary)" }}>Step {i + 1}</span>
-                              <span style={{ fontSize: 11, fontWeight: 600, color: barColor }}>{(score * 100).toFixed(0)}%</span>
+                          <div key={i} style={{ background: "#050505", border: "1px solid #111", borderRadius: 6, padding: "12px" }}>
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                              <span className="mono" style={{ fontSize: 10, fontWeight: 600, color: "var(--color-text-secondary)" }}>STEP_0{i + 1}</span>
+                              <span className="mono" style={{ fontSize: 11, fontWeight: 800, color: barColor }}>{(score * 100).toFixed(0)}%</span>
                             </div>
-                            <div style={{ height: 3, background: "#1e293b", borderRadius: 2, overflow: "hidden", marginBottom: 4 }}>
-                              <div style={{ width: `${score * 100}%`, height: "100%", background: barColor, borderRadius: 2 }} />
+                            <div style={{ height: 2, background: "#111", borderRadius: 1, overflow: "hidden", marginBottom: 8 }}>
+                              <div style={{ width: `${score * 100}%`, height: "100%", background: barColor }} />
                             </div>
-                            {isStep && (
-                              <div style={{ display: "flex", gap: 8, fontSize: 10, color: "var(--color-text-tertiary)" }}>
-                                <span>grounded:{ss.grounded}</span>
-                                <span>logical:{ss.logical}</span>
-                                <span>progressive:{ss.progressive}</span>
-                              </div>
+                            <div style={{ display: "flex", gap: 12, fontSize: 9, color: "#444", marginBottom: 6 }}>
+                              <span className="mono">G:{ss.grounded}</span>
+                              <span className="mono">L:{ss.logical}</span>
+                              <span className="mono">P:{ss.progressive}</span>
+                            </div>
+                            {ss.critique && (
+                              <div style={{ fontSize: 10, color: "var(--color-text-secondary)", fontStyle: "italic", lineHeight: 1.4 }}>“{ss.critique}”</div>
                             )}
-                            {isStep && ss.critique && (
-                              <div style={{ fontSize: 10, color: "var(--color-text-secondary)", marginTop: 3, fontStyle: "italic" }}>{ss.critique}</div>
-                            )}
-                            {typeof ss === "string" && <div style={{ fontSize: 10, color: "var(--color-text-secondary)" }}>{ss}</div>}
                           </div>
                         );
                       })}
                     </div>
                     {/* ORM summary */}
-                    <div style={{ padding: "10px 14px", borderTop: "0.5px solid var(--color-border-tertiary)" }}>
-                      <div style={{ fontSize: 10, fontWeight: 500, color: "var(--color-text-tertiary)", textTransform: "uppercase", letterSpacing: ".04em", marginBottom: 6 }}>ORM — verifiable reward (RLVR)</div>
-                      <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 6 }}>
+                    <div style={{ padding: "12px 14px", borderTop: "1px solid #111", background: "#050505" }}>
+                      <p className="section-label" style={{ marginBottom: 10 }}>ORM — Verifiable Reward (RLVR)</p>
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 12 }}>
                         {[
-                          { lbl: "Node exists", val: result.orm_result?.node_exists !== false ? "✓" : "✗", col: result.orm_result?.node_exists !== false ? "#1D9E75" : "#D85A30" },
-                          { lbl: "Relation correct", val: result.orm_result?.relation_correct !== false ? "✓" : "✗", col: result.orm_result?.relation_correct !== false ? "#1D9E75" : "#D85A30" },
-                          { lbl: "Path score", val: (result.orm_result?.path_score || 0.5).toFixed(2), col: "#534AB7" },
+                          { lbl: "Node Existence", val: result.orm_result?.node_exists !== false ? "PASS" : "FAIL", col: result.orm_result?.node_exists !== false ? "var(--accent-emerald)" : "#ef4444" },
+                          { lbl: "Relational Logic", val: result.orm_result?.relation_correct !== false ? "PASS" : "FAIL", col: result.orm_result?.relation_correct !== false ? "var(--accent-emerald)" : "#ef4444" },
+                          { lbl: "Path Connectivity", val: (result.orm_result?.path_score || 0.5).toFixed(3), col: "var(--accent-purple)" },
                         ].map(m => (
-                          <div key={m.lbl} style={{ textAlign: "center" }}>
-                            <div style={{ fontSize: 16, fontWeight: 600, color: m.col }}>{m.val}</div>
-                            <div style={{ fontSize: 9, color: "var(--color-text-tertiary)" }}>{m.lbl}</div>
+                          <div key={m.lbl} style={{ textAlign: "center", border: "1px solid #111", padding: "8px 0", borderRadius: 4 }}>
+                            <div className="mono" style={{ fontSize: 13, fontWeight: 800, color: m.col }}>{m.val}</div>
+                            <div style={{ fontSize: 9, color: "#444", marginTop: 2, textTransform: "uppercase" }}>{m.lbl}</div>
                           </div>
                         ))}
                       </div>

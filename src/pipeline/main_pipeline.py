@@ -27,28 +27,45 @@ def build_pipeline(config: dict):
     client = load_openai_client(config)
 
     def retrieve_node(state: dict) -> dict:
+        print("[Pipeline] Entering Node: Retrieve")
         query = state.get("query", "")
         graph = state.get("graph", nx.DiGraph())
         constraints = state.get("constraints", [])
         retrieved = retrieve(query, graph, client, config, constraints=constraints)
         state["retrieved_nodes"] = retrieved
+        print(f"[Pipeline] Retrieved {len(retrieved)} nodes")
         return state
 
     def reason_node(state: dict) -> dict:
-        """Calls the upgraded ReasoningAgent (beam search in star_rlvr mode)."""
-        return agent_reasoning.run(state)
+        print("[Pipeline] Entering Node: Reason (STaR/RLVR)")
+        res = agent_reasoning.run(state)
+        print(f"[Pipeline] Reasoning complete. Answer: {res.get('answer')}")
+        return res
+
+    def decompose_node(state: dict) -> dict:
+        print("[Pipeline] Entering Node: Decompose")
+        res = agent_decomp.run(state)
+        print(f"[Pipeline] Decomposed into {len(res.get('sub_questions', []))} sub-Qs")
+        return res
+
+    def parse_node(state: dict) -> dict:
+        print("[Pipeline] Entering Node: Spatial Parse")
+        res = agent_parse.run(state)
+        print(f"[Pipeline] Parsed {len(res.get('constraints', []))} constraints")
+        return res
 
     def self_revision_node(state: dict) -> dict:
         """If verified: pass through. If not: run self-revision loop."""
         if state.get("verified", False):
             return state
+        print("[Pipeline] Entering Node: Self-Revision")
         from src.reasoning.self_revision import self_revision_loop
         return self_revision_loop(state, client, config)
 
     workflow = StateGraph(dict)
 
-    workflow.add_node("decompose", agent_decomp.run)
-    workflow.add_node("spatial_parse", agent_parse.run)
+    workflow.add_node("decompose", decompose_node)
+    workflow.add_node("spatial_parse", parse_node)
     workflow.add_node("retrieve", retrieve_node)
     workflow.add_node("counterfactual", agent_cf.run)
     workflow.add_node("reason", reason_node)

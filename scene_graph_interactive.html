@@ -1,0 +1,322 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:var(--font-sans)}
+.wrap{padding:14px;display:flex;flex-direction:column;gap:10px}
+.controls{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pill{font-size:11px;padding:4px 11px;border-radius:20px;border:0.5px solid;cursor:pointer;font-weight:500;transition:opacity .15s}
+.pill:hover{opacity:.75}
+.pill.off{opacity:.3}
+.sep{width:0.5px;height:20px;background:var(--color-border-tertiary)}
+.lbl{font-size:11px;color:var(--color-text-tertiary)}
+canvas{width:100%;border-radius:var(--border-radius-lg);border:0.5px solid var(--color-border-tertiary);display:block}
+.info{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:9px 13px;font-size:12px;color:var(--color-text-secondary);min-height:38px;line-height:1.6}
+.info strong{color:var(--color-text-primary);font-weight:500}
+.legend{display:flex;gap:14px;flex-wrap:wrap}
+.leg{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--color-text-secondary)}
+.leg-line{width:22px;height:2px;border-radius:1px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.stat{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:7px 10px}
+.stat-v{font-size:16px;font-weight:500;color:var(--color-text-primary)}
+.stat-l{font-size:10px;color:var(--color-text-tertiary);margin-top:1px;text-transform:uppercase;letter-spacing:.03em}
+</style>
+
+<div class="wrap">
+  <div class="stats">
+    <div class="stat"><div class="stat-v">8</div><div class="stat-l">Objects</div></div>
+    <div class="stat"><div class="stat-v" id="s-edges">18</div><div class="stat-l">Relations</div></div>
+    <div class="stat"><div class="stat-v">6</div><div class="stat-l">Relation types</div></div>
+    <div class="stat"><div class="stat-v" id="s-sel">—</div><div class="stat-l">Selected</div></div>
+  </div>
+
+  <div class="controls">
+    <span class="lbl">Filter:</span>
+    <span class="pill" id="f-all" style="background:#EEEDFE;color:#3C3489;border-color:#AFA9EC" onclick="setFilter('all')">All</span>
+    <span class="pill" id="f-left_of" style="background:#EEEDFE;color:#3C3489;border-color:#AFA9EC" onclick="setFilter('left_of')">Left / right</span>
+    <span class="pill" id="f-near" style="background:#E1F5EE;color:#085041;border-color:#5DCAA5" onclick="setFilter('near')">Near</span>
+    <span class="pill" id="f-above" style="background:#FAECE7;color:#712B13;border-color:#F0997B" onclick="setFilter('above')">Above / below</span>
+    <span class="pill" id="f-overlapping" style="background:#FAEEDA;color:#633806;border-color:#EF9F27" onclick="setFilter('overlapping')">Overlapping</span>
+    <div class="sep"></div>
+    <span class="lbl">View:</span>
+    <span class="pill" id="v-xy" style="background:var(--color-background-secondary);color:var(--color-text-secondary);border-color:var(--color-border-secondary)" onclick="setView('xy')">X / Y</span>
+    <span class="pill" id="v-xz" style="background:var(--color-background-secondary);color:var(--color-text-secondary);border-color:var(--color-border-secondary)" onclick="setView('xz')">X / Z (height)</span>
+  </div>
+
+  <canvas id="cv" height="420"></canvas>
+
+  <div class="info" id="info">Click any object to inspect its attributes and spatial relations.</div>
+
+  <div class="legend">
+    <div class="leg"><div class="leg-line" style="background:#534AB7"></div>left_of / right_of</div>
+    <div class="leg"><div class="leg-line" style="background:#1D9E75"></div>near</div>
+    <div class="leg"><div class="leg-line" style="background:#D85A30;height:0;border-top:2px dashed #D85A30"></div>above / below</div>
+    <div class="leg"><div class="leg-line" style="background:#BA7517"></div>overlapping</div>
+  </div>
+</div>
+
+<script>
+const OBJS = [
+  {id:'obj_001',label:'Chair',  pos:[1.0,0.5,1.0], bbox:[0.6,0.6,1.0], conf:0.94, cat:'seating'},
+  {id:'obj_002',label:'Table',  pos:[2.8,0.5,1.2], bbox:[1.2,0.8,0.8], conf:0.97, cat:'furniture'},
+  {id:'obj_003',label:'Lamp',   pos:[2.8,0.5,2.6], bbox:[0.3,0.3,1.5], conf:0.88, cat:'lighting'},
+  {id:'obj_004',label:'Sofa',   pos:[0.4,2.2,1.0], bbox:[2.0,0.8,1.0], conf:0.96, cat:'seating'},
+  {id:'obj_005',label:'Shelf',  pos:[4.2,1.8,2.1], bbox:[1.0,0.3,2.0], conf:0.91, cat:'storage'},
+  {id:'obj_006',label:'Desk',   pos:[3.6,3.6,1.1], bbox:[1.2,0.6,0.8], conf:0.89, cat:'furniture'},
+  {id:'obj_007',label:'TV',     pos:[0.3,3.6,1.9], bbox:[1.4,0.1,0.9], conf:0.93, cat:'electronics'},
+  {id:'obj_008',label:'Plant',  pos:[4.6,2.0,0.5], bbox:[0.4,0.4,0.6], conf:0.79, cat:'decor'},
+];
+
+const EDGES = [
+  {s:0,t:1,rel:'left_of',  conf:1.0},
+  {s:1,t:5,rel:'left_of',  conf:1.0},
+  {s:5,t:4,rel:'left_of',  conf:1.0},
+  {s:4,t:7,rel:'right_of', conf:1.0},
+  {s:2,t:1,rel:'above',    conf:1.0},
+  {s:4,t:6,rel:'above',    conf:1.0},
+  {s:0,t:3,rel:'near',     conf:0.91},
+  {s:1,t:2,rel:'near',     conf:0.88},
+  {s:4,t:7,rel:'near',     conf:0.85},
+  {s:1,t:0,rel:'right_of', conf:1.0},
+  {s:5,t:1,rel:'right_of', conf:1.0},
+  {s:3,t:0,rel:'near',     conf:0.91},
+  {s:2,t:4,rel:'near',     conf:0.72},
+  {s:6,t:4,rel:'below',    conf:1.0},
+  {s:7,t:4,rel:'near',     conf:0.85},
+  {s:3,t:6,rel:'near',     conf:0.68},
+  {s:5,t:2,rel:'overlapping',conf:0.61},
+  {s:0,t:1,rel:'near',     conf:0.78},
+];
+
+const REL_COLOR = {
+  left_of:'#534AB7', right_of:'#534AB7',
+  near:'#1D9E75',
+  above:'#D85A30',   below:'#D85A30',
+  overlapping:'#BA7517'
+};
+const REL_DASH = {above:true,below:true};
+
+let activeFilter = 'all';
+let activeView = 'xy';
+let selectedObj = null;
+let hoveredObj = null;
+let screenPos = [];
+
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const PAD = 52;
+
+function getCoords(o) {
+  return activeView === 'xy' ? [o.pos[0], o.pos[1]] : [o.pos[0], o.pos[2]];
+}
+
+function volToRadius(o) {
+  const vol = o.bbox[0]*o.bbox[1]*o.bbox[2];
+  return Math.max(14, Math.min(30, 11 + vol * 5.5));
+}
+
+function computeLayout() {
+  const W = cv.offsetWidth || 640;
+  const H = 420;
+  cv.width = W; cv.height = H;
+  const pts = OBJS.map(getCoords);
+  const xs = pts.map(p=>p[0]), ys = pts.map(p=>p[1]);
+  const xMin=Math.min(...xs),xMax=Math.max(...xs);
+  const yMin=Math.min(...ys),yMax=Math.max(...ys);
+  const scX = (W-PAD*2)/(xMax-xMin||1);
+  const scY = (H-PAD*2)/(yMax-yMin||1);
+  screenPos = pts.map(p=>[
+    PAD+(p[0]-xMin)*scX,
+    PAD+(p[1]-yMin)*scY
+  ]);
+}
+
+function edgeVisible(e) {
+  if(activeFilter==='all') return true;
+  if(activeFilter==='left_of') return e.rel==='left_of'||e.rel==='right_of';
+  if(activeFilter==='above')   return e.rel==='above'||e.rel==='below';
+  return e.rel===activeFilter;
+}
+
+function draw() {
+  const W=cv.width, H=cv.height;
+  const isDark = window.matchMedia('(prefers-color-scheme:dark)').matches;
+  const nodeFill = isDark ? '#2a2a38' : '#EEEDFE';
+  const nodeStroke = '#534AB7';
+  const nodeFillTeal = isDark ? '#0a2820' : '#E1F5EE';
+  const textPrimary = isDark ? '#e8e6f0' : '#26215C';
+  const textSecondary = isDark ? '#9e9bc4' : '#534AB7';
+  const bgLine = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)';
+
+  ctx.clearRect(0,0,W,H);
+
+  for(let gx=0;gx<6;gx++){
+    const x=PAD+gx*(W-PAD*2)/5;
+    ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);
+    ctx.strokeStyle=bgLine;ctx.lineWidth=0.5;ctx.setLineDash([]);ctx.stroke();
+  }
+  for(let gy=0;gy<5;gy++){
+    const y=PAD+gy*(H-PAD*2)/4;
+    ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);
+    ctx.strokeStyle=bgLine;ctx.lineWidth=0.5;ctx.stroke();
+  }
+
+  const axisColor = isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.2)';
+  ctx.font='10px var(--font-sans)';
+  ctx.fillStyle=axisColor;
+  ctx.fillText(activeView==='xy'?'← y →':'← z (height) →', 6, H/2);
+  ctx.fillText(activeView==='xy'?'← x →':'← x →', W/2-18, H-6);
+
+  EDGES.forEach(e=>{
+    if(!edgeVisible(e)) return;
+    const [x1,y1]=screenPos[e.s], [x2,y2]=screenPos[e.t];
+    const alpha = selectedObj!==null && selectedObj!==e.s && selectedObj!==e.t ? 0.12 : 0.65;
+    const col = REL_COLOR[e.rel]||'#888';
+    ctx.beginPath();
+    ctx.moveTo(x1,y1);
+    const mx=(x1+x2)/2, my=(y1+y2)/2;
+    const dx=x2-x1, dy=y2-y1;
+    const cx=mx-dy*0.18, cy=my+dx*0.18;
+    ctx.quadraticCurveTo(cx,cy,x2,y2);
+    ctx.strokeStyle=col;
+    ctx.globalAlpha=alpha;
+    ctx.lineWidth=1+e.conf*1.2;
+    if(REL_DASH[e.rel]){ctx.setLineDash([5,4]);}else{ctx.setLineDash([]);}
+    ctx.stroke();
+    ctx.globalAlpha=1;
+    ctx.setLineDash([]);
+
+    const t2=0.75;
+    const arx=((1-t2)*(1-t2)*x1+2*(1-t2)*t2*cx+t2*t2*x2);
+    const ary=((1-t2)*(1-t2)*y1+2*(1-t2)*t2*cy+t2*t2*y2);
+    const drx=2*(1-t2)*(cx-x1)+2*t2*(x2-cx);
+    const dry=2*(1-t2)*(cy-y1)+2*t2*(y2-cy);
+    const ang=Math.atan2(dry,drx);
+    ctx.save();ctx.translate(arx,ary);ctx.rotate(ang);
+    ctx.beginPath();ctx.moveTo(-7,-4);ctx.lineTo(0,0);ctx.lineTo(-7,4);
+    ctx.strokeStyle=col;ctx.globalAlpha=alpha;ctx.lineWidth=1;ctx.stroke();
+    ctx.restore();ctx.globalAlpha=1;
+
+    if(activeFilter!=='all'){
+      const lx=(x1*0.35+cx*0.5+x2*0.15), ly=(y1*0.35+cy*0.5+y2*0.15)-8;
+      ctx.font='9px var(--font-sans)';
+      ctx.fillStyle=col;ctx.globalAlpha=0.8;
+      ctx.fillText(e.rel.replace('_',' '),lx-ctx.measureText(e.rel.replace('_',' ')).width/2,ly);
+      ctx.globalAlpha=1;
+    }
+  });
+
+  OBJS.forEach((o,i)=>{
+    const [cx2,cy2]=screenPos[i];
+    const r=volToRadius(o);
+    const isSelected=selectedObj===i;
+    const isHovered=hoveredObj===i;
+    const isDimmed=selectedObj!==null&&!isSelected;
+
+    ctx.globalAlpha=isDimmed?0.22:1;
+
+    const fill=isDark?'#1e1e2e':'#EEEDFE';
+    const stroke=isSelected?'#534AB7':(isHovered?'#7F77DD':'#AFA9EC');
+    const lw=isSelected?2.5:isHovered?1.5:0.8;
+
+    ctx.beginPath();ctx.arc(cx2,cy2,r,0,Math.PI*2);
+    ctx.fillStyle=fill;ctx.fill();
+    ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.setLineDash([]);ctx.stroke();
+
+    if(isSelected||isHovered){
+      ctx.beginPath();ctx.arc(cx2,cy2,r+4,0,Math.PI*2);
+      ctx.strokeStyle=stroke;ctx.globalAlpha=0.18;ctx.lineWidth=6;ctx.stroke();
+      ctx.globalAlpha=isDimmed?0.22:1;
+    }
+
+    ctx.font='500 11px var(--font-sans)';
+    ctx.fillStyle=isDark?'#ccc8f4':textPrimary;
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(o.label,cx2,cy2-3);
+
+    ctx.font='9px var(--font-sans)';
+    ctx.fillStyle=isDark?'#8a87bb':textSecondary;
+    ctx.fillText(`${o.bbox[0]}×${o.bbox[1]}×${o.bbox[2]}`,cx2,cy2+8);
+
+    ctx.globalAlpha=1;
+  });
+
+  ctx.textAlign='start';ctx.textBaseline='alphabetic';
+}
+
+function hitTest(mx,my){
+  for(let i=0;i<OBJS.length;i++){
+    const [cx,cy]=screenPos[i];
+    const r=volToRadius(OBJS[i])+4;
+    if((mx-cx)**2+(my-cy)**2<=r*r) return i;
+  }
+  return null;
+}
+
+function showInfo(i){
+  const o=OBJS[i];
+  const rels=EDGES.filter(e=>e.s===i||e.t===i);
+  const relStr=rels.map(e=>{
+    const other=OBJS[e.s===i?e.t:e.s].label;
+    return `<span style="color:${REL_COLOR[e.rel]};font-weight:500">${e.rel.replace('_',' ')}</span> ${other} (${e.conf.toFixed(2)})`;
+  }).join(' &nbsp;·&nbsp; ');
+  document.getElementById('info').innerHTML=
+    `<strong>${o.label}</strong> &nbsp;·&nbsp; pos (${o.pos.join(', ')}) &nbsp;·&nbsp; bbox ${o.bbox.join('×')}m &nbsp;·&nbsp; conf ${o.conf.toFixed(2)}<br>${relStr||'no relations visible'}`;
+  document.getElementById('s-sel').textContent=o.label;
+}
+
+cv.addEventListener('click',e=>{
+  const r=cv.getBoundingClientRect();
+  const mx=(e.clientX-r.left)*(cv.width/r.width);
+  const my=(e.clientY-r.top)*(cv.height/r.height);
+  const hit=hitTest(mx,my);
+  selectedObj=hit===selectedObj?null:hit;
+  if(hit!==null){showInfo(hit);}
+  else{
+    document.getElementById('info').textContent='Click any object to inspect its attributes and spatial relations.';
+    document.getElementById('s-sel').textContent='—';
+  }
+  document.getElementById('s-edges').textContent=
+    selectedObj!==null?EDGES.filter(e=>e.s===selectedObj||e.t===selectedObj).length:EDGES.length;
+  draw();
+});
+
+cv.addEventListener('mousemove',e=>{
+  const r=cv.getBoundingClientRect();
+  const mx=(e.clientX-r.left)*(cv.width/r.width);
+  const my=(e.clientY-r.top)*(cv.height/r.height);
+  const hit=hitTest(mx,my);
+  if(hit!==hoveredObj){hoveredObj=hit;draw();}
+  cv.style.cursor=hit!==null?'pointer':'default';
+});
+
+cv.addEventListener('mouseleave',()=>{hoveredObj=null;draw();});
+
+function setFilter(f){
+  activeFilter=f;
+  ['all','left_of','near','above','overlapping'].forEach(id=>{
+    document.getElementById('f-'+id)?.classList.toggle('off',id!==f&&f!=='all'?id!==f:false);
+  });
+  if(f==='all') ['all','left_of','near','above','overlapping'].forEach(id=>document.getElementById('f-'+id)?.classList.remove('off'));
+  else ['all','left_of','near','above','overlapping'].forEach(id=>document.getElementById('f-'+id)?.classList.toggle('off',id!==f));
+  document.getElementById('s-edges').textContent=
+    selectedObj!==null?EDGES.filter(e=>(e.s===selectedObj||e.t===selectedObj)&&edgeVisible(e)).length
+    :EDGES.filter(edgeVisible).length;
+  draw();
+}
+
+function setView(v){
+  activeView=v;
+  document.getElementById('v-xy').style.background=v==='xy'?'#EEEDFE':'var(--color-background-secondary)';
+  document.getElementById('v-xz').style.background=v==='xz'?'#EEEDFE':'var(--color-background-secondary)';
+  computeLayout();draw();
+}
+
+function init(){
+  computeLayout();
+  setView('xy');
+  setFilter('all');
+  draw();
+}
+
+window.addEventListener('resize',()=>{computeLayout();draw();});
+init();
+</script>
