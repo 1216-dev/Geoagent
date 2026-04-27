@@ -177,6 +177,32 @@ function SceneGraphCanvas({ nodes, edges, activeNodeId, onNodeClick, viewMode, f
       ];
 
       const nodeScr = nodes.map(n => toScr(getCoords(n)));
+
+      // ── Force-directed repulsion pass (min 110px between nodes) ──
+      const MIN_DIST = 110;
+      for (let iter = 0; iter < 60; iter++) {
+        let moved = false;
+        for (let a = 0; a < nodeScr.length; a++) {
+          for (let b = a + 1; b < nodeScr.length; b++) {
+            const ddx = nodeScr[b][0] - nodeScr[a][0];
+            const ddy = nodeScr[b][1] - nodeScr[a][1];
+            const dd = Math.sqrt(ddx*ddx + ddy*ddy) || 0.01;
+            if (dd < MIN_DIST) {
+              const push = (MIN_DIST - dd) / 2;
+              const nx = ddx / dd * push, ny = ddy / dd * push;
+              nodeScr[a][0] -= nx; nodeScr[a][1] -= ny;
+              nodeScr[b][0] += nx; nodeScr[b][1] += ny;
+              for (const s of [nodeScr[a], nodeScr[b]]) {
+                s[0] = Math.max(PAD, Math.min(W - PAD, s[0]));
+                s[1] = Math.max(PAD, Math.min(H - PAD, s[1]));
+              }
+              moved = true;
+            }
+          }
+        }
+        if (!moved) break;
+      }
+
       const idToIdx = new Map(nodes.map((n, i) => [n.id, i]));
       const labelToIdx = new Map(nodes.map((n, i) => [n.label, i]));
 
@@ -201,22 +227,25 @@ function SceneGraphCanvas({ nodes, edges, activeNodeId, onNodeClick, viewMode, f
         ctx.globalAlpha = isDimmed ? 0.1 : 0.6;
         
         // Color logic
-        let col = "#444";
+        let col = "#555";
         if (rel.includes("left") || rel.includes("right")) col = "#534AB7";
         else if (rel.includes("near")) col = "#1D9E75";
         else if (rel.includes("above") || rel.includes("below")) col = "#D85A30";
-        else if (rel.includes("lap")) col = "#BA7517";
+        else if (rel.includes("lap") || rel.includes("over")) col = "#BA7517";
+        else if (rel.includes("front") || rel.includes("behind")) col = "#1A85AA";
 
         ctx.beginPath();
         ctx.moveTo(x1, y1);
         const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
         const dx = x2 - x1, dy = y2 - y1;
-        const cx = mx - dy * 0.15, cy = my + dx * 0.15; // Curved
+        const cx = mx - dy * 0.08, cy = my + dx * 0.08; // gentler curve
         ctx.quadraticCurveTo(cx, cy, x2, y2);
         
         ctx.strokeStyle = col;
-        ctx.lineWidth = 1.2;
-        if (rel.includes("above") || rel.includes("below")) ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1.0;
+        ctx.setLineDash([]);
+        if (rel.includes("above") || rel.includes("below")) ctx.setLineDash([5, 5]);
+        if (rel.includes("front") || rel.includes("behind")) ctx.setLineDash([3, 3]);
         ctx.stroke();
 
         // Arrowhead
@@ -232,6 +261,32 @@ function SceneGraphCanvas({ nodes, edges, activeNodeId, onNodeClick, viewMode, f
         ctx.beginPath(); ctx.moveTo(-6, -3); ctx.lineTo(0,0); ctx.lineTo(-6, 3);
         ctx.stroke();
         ctx.restore();
+
+        // ── Edge relation label at Bézier midpoint ──
+        if (!isDimmed) {
+          const t = 0.5;
+          const lx = (1-t)**2*x1 + 2*(1-t)*t*cx + t**2*x2;
+          const ly = (1-t)**2*y1 + 2*(1-t)*t*cy + t**2*y2;
+          const labelText = rel.replace(/_/g, ' ');
+
+          ctx.save();
+          ctx.globalAlpha = 0.80;
+          ctx.font = "600 8px 'Inter', sans-serif";
+          const tw = ctx.measureText(labelText).width;
+          const pad = 4;
+          const rh = 12;
+
+          ctx.fillStyle = col + 'bb';
+          ctx.beginPath();
+          ctx.roundRect(lx - tw/2 - pad, ly - rh/2, tw + pad*2, rh, 3);
+          ctx.fill();
+
+          ctx.fillStyle = "#fff";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(labelText, lx, ly);
+          ctx.restore();
+        }
       });
 
       // Pre-calculate vibrant categorical colors for 3D spheres
@@ -262,9 +317,9 @@ function SceneGraphCanvas({ nodes, edges, activeNodeId, onNodeClick, viewMode, f
         const textWidth = ctx.measureText(lbl).width;
         
         const vol = n.bbox_px ? (n.bbox_px[2] * n.bbox_px[3]) / 10000 : 1;
-        // Keep nodes big and adjust dynamically if text is long
-        let r = Math.max(26, Math.min(55, 18 + vol * 10));
-        if (r < textWidth / 2 + 10) r = textWidth / 2 + 10;
+        // Smaller, more uniform nodes for a cleaner, airier layout
+        let r = Math.max(20, Math.min(36, 14 + vol * 6));
+        if (r < textWidth / 2 + 8) r = textWidth / 2 + 8;
 
         ctx.save();
         ctx.globalAlpha = isDim ? 0.3 : 1;

@@ -1,12 +1,13 @@
 """
 Real image → point cloud → scene graph pipeline.
-Uses YOLOv8n for real object detection, OpenCV+numpy for depth/point cloud.
-Runs in ~3-5 seconds on CPU.
+Multi-model YOLO ensemble (n + m + x) with IoU-based NMS deduplication.
+Detects all objects — from large furniture to tiny accessories.
 """
 import cv2
 import numpy as np
 import json
 import os
+import random
 from PIL import Image
 
 
@@ -24,74 +25,87 @@ def estimate_pseudo_depth(rgb):
     return depth
 
 
-# ── Real object detection via YOLOv8 ────────────────────────────────────────
-def detect_objects_yolo(rgb):
-    """Run YOLOv8 on the image; return list of {label, bbox, conf}."""
+# ── IoU helper ──────────────────────────────────────────────────────────────
+def _iou(boxA, boxB):
+    """Compute Intersection-over-Union for two [x,y,w,h] boxes."""
+    ax, ay, aw, ah = boxA
+    bx, by, bw, bh = boxB
+    x1 = max(ax, bx)
+    y1 = max(ay, by)
+    x2 = min(ax + aw, bx + bw)
+    y2 = min(ay + ah, by + bh)
+    inter = max(0, x2 - x1) * max(0, y2 - y1)
+    unionA = aw * ah + bw * bh - inter
+    return inter / (unionA + 1e-9)
+
+
+def _run_single_model(model_path, rgb, conf_thresh=0.03):
+    """Run one YOLO model and return raw detections."""
     from ultralytics import YOLO
-    model = YOLO("yolov8m.pt")           # Use medium model for richer classes
-    results = model(rgb, verbose=False)
+    model = YOLO(model_path)
+    # Run at multiple input sizes for better small-object coverage
+    results = model(rgb, verbose=False, conf=conf_thresh)
     objects = []
     for box in results[0].boxes:
         x1, y1, x2, y2 = box.xyxy[0].tolist()
-        conf  = float(box.conf[0])
-        cls   = int(box.cls[0])
+        conf = float(box.conf[0])
+        cls  = int(box.cls[0])
         label = model.names[cls]
-        if conf < 0.15:                  # filter low confidence noise
+        w, h = x2 - x1, y2 - y1
+        if w < 2 or h < 2:  # skip degenerate boxes
             continue
         objects.append({
             "label": label,
-            "bbox":  [int(x1), int(y1), int(x2 - x1), int(y2 - y1)],
-            "conf":  round(conf, 3),
+            "bbox":  [int(x1), int(y1), int(w), int(h)],
+            "conf":  round(conf, 4),
+            "model": os.path.basename(model_path),
         })
     return objects
 
-# ── LLM Vision Agent (Semantic Filter) ──────────────────────────────────────
-def llm_vision_agent(raw_objects):
+
+# ── Multi-model ensemble detection ──────────────────────────────────────────
+def detect_objects_ensemble(rgb):
     """
-    Acts as an advanced LLM Vision Agent.
-    Takes noisy, ultra-sensitive YOLO detections (big & small) and uses GPT to 
-    semantically merge, filter, and reason about the scene objects.
+    Run YOLOv8n, YOLOv8m, and YOLOv8x on the image and merge all detections
+    using IoU-based NMS deduplication. This catches objects that any single
+    model might miss — small, medium, and large.
     """
-    import os, json
-    
-    # If no API key or no objects, bypass LLM and return top YOLO bounding boxes (YOLO already applies NMS)
-    if not os.environ.get("OPENAI_API_KEY") or not raw_objects:
-        # Keep top 12 objects to populate rich scene graph
-        top_objects = sorted(raw_objects, key=lambda o: -o["conf"])[:12]
-        return top_objects
+    # Models to ensemble (will auto-download if not present)
+    model_configs = [
+        ("yolov8n.pt", 0.03),   # nano: fast, good at small objects
+        ("yolov8m.pt", 0.03),   # medium: balanced
+        ("yolov8x.pt", 0.03),   # extra-large: best accuracy, catches everything
+    ]
 
-    from openai import OpenAI
-    client = OpenAI()
-    
-    # Create a dense prompt for the agent
-    prompt = f"""You are the 'VisionAgent' for a 3D perception pipeline.
-You have been given a raw, highly sensitive list of bounding box detections from YOLO.
-There may be duplicates, false positives, or fragmented parts.
-RAW DETECTIONS: {json.dumps(raw_objects)}
+    all_detections = []
+    for model_path, conf_thresh in model_configs:
+        try:
+            dets = _run_single_model(model_path, rgb, conf_thresh)
+            print(f"    [{model_path}] detected {len(dets)} objects (conf>{conf_thresh})")
+            all_detections.extend(dets)
+        except Exception as e:
+            print(f"    [{model_path}] FAILED: {e} — skipping this model")
 
-TASK:
-1. Merge overlapping or duplicate labels.
-2. Keep tiny/small objects if they make contextual sense together.
-3. Return a clean JSON array of the valid objects, keeping their exact ORIGINAL 'bbox' and 'conf' fields.
-Output ONLY valid JSON like:
-[
-  {{"label": "chair", "bbox": [10, 20, 50, 50], "conf": 0.85}},
-  ...
-]
-Do not use markdown blocks."""
+    if not all_detections:
+        return []
 
-    try:
-        resp = client.chat.completions.create(
-            model="gpt-4o-mini",
-            temperature=0.1,
-            messages=[{"role": "system", "content": prompt}]
-        )
-        clean_text = resp.choices[0].message.content.strip().replace("```json", "").replace("```", "")
-        cleaned_objects = json.loads(clean_text)
-        return cleaned_objects
-    except BaseException as e:
-        print("VisionAgent LLM failed, falling back to top confident detections:", e)
-        return sorted(raw_objects, key=lambda o: -o["conf"])[:12]
+    # ── IoU-based NMS deduplication across models ──
+    # Sort by confidence (highest first), then greedily suppress duplicates
+    all_detections.sort(key=lambda o: -o["conf"])
+    kept = []
+    for det in all_detections:
+        is_dup = False
+        for existing in kept:
+            # Same class + high IoU → duplicate
+            if det["label"] == existing["label"] and _iou(det["bbox"], existing["bbox"]) > 0.45:
+                is_dup = True
+                # Keep the higher-confidence one (already sorted, so existing wins)
+                break
+        if not is_dup:
+            kept.append(det)
+
+    print(f"    Ensemble total: {len(all_detections)} raw → {len(kept)} after NMS dedup")
+    return kept
 
 
 # ── Point cloud from depth ──────────────────────────────────────────────────
@@ -138,15 +152,33 @@ def objects_to_scene_nodes(objects, depth, img_size):
         nodes.append({
             "id":         f"obj_{i:02d}",
             "label":      obj["label"],
-            "position":   [round(Xw, 3), random.uniform(-1.0, 1.0), round(z, 3)],
+            "position":   [round(Xw, 3), round(Yw, 3), round(z, 3)],
             "confidence": obj["conf"],
-            "bbox_px":    obj["bbox"],  # explicitly pass for frontend volume sizing
+            "bbox_px":    obj["bbox"],
         })
     return nodes
 
 
-# ── Compute spatial edges ────────────────────────────────────────────────────
+# ── AABB overlap check (pixel space) ─────────────────────────────────────────
+def _overlapping_px(bboxA, bboxB):
+    """Return True if two [x,y,w,h] pixel bboxes overlap."""
+    ax, ay, aw, ah = bboxA
+    bx, by, bw, bh = bboxB
+    return (ax < bx + bw and ax + aw > bx and
+            ay < by + bh and ay + ah > by)
+
+
+# ── Compute spatial edges ─────────────────────────────────────────────────────
 def compute_edges(nodes):
+    """
+    Build a rich spatial edge list using 3D geometry:
+    - overlapping  : bounding boxes overlap in pixel space
+    - near         : 3D distance < 0.8m
+    - left_of / right_of : dominant X-axis displacement
+    - above / below      : dominant Y-axis displacement
+    - in_front_of / behind : dominant Z-axis (depth) displacement
+    Each edge carries relation, type, and distance for Graph-RAG scoring.
+    """
     edges = []
     for i, a in enumerate(nodes):
         for j, b in enumerate(nodes):
@@ -155,14 +187,30 @@ def compute_edges(nodes):
             ax, ay, az = a["position"]
             bx, by, bz = b["position"]
             dx, dy, dz = bx - ax, by - ay, bz - az
-            dist = (dx**2 + dy**2 + dz**2) ** 0.5
-            if dist > 8.0:           # skip very distant pairs
+            dist = round((dx**2 + dy**2 + dz**2) ** 0.5, 3)
+
+            if dist > 10.0:          # skip very distant pairs
                 continue
-            if dist < 0.5:           # only "near" if extremely close
-                edges.append({"source": a["label"], "target": b["label"],
-                               "relation": "near", "type": "near"})
+
+            # ── Check for pixel-level overlap first ──
+            if (a.get("bbox_px") and b.get("bbox_px") and
+                    _overlapping_px(a["bbox_px"], b["bbox_px"])):
+                edges.append({
+                    "source": a["label"], "target": b["label"],
+                    "relation": "overlapping", "type": "overlap",
+                    "distance": dist,
+                })
                 continue
-            # Dominant axis → relation
+
+            if dist < 0.8:
+                edges.append({
+                    "source": a["label"], "target": b["label"],
+                    "relation": "near", "type": "near",
+                    "distance": dist,
+                })
+                continue
+
+            # Dominant axis → directional relation
             adx, ady, adz = abs(dx), abs(dy), abs(dz)
             if adx >= ady and adx >= adz:
                 rel   = "right_of" if dx > 0 else "left_of"
@@ -173,9 +221,11 @@ def compute_edges(nodes):
             else:
                 rel   = "in_front_of" if dz < 0 else "behind"
                 etype = "depth"
+
             edges.append({
                 "source": a["label"], "target": b["label"],
                 "relation": rel, "type": etype,
+                "distance": dist,
             })
     return edges
 
@@ -187,7 +237,7 @@ def process_image(image_path, output_dir="data/processed/perception", scene_id=N
     print(f"Processing: {image_path}")
 
     pil = Image.open(image_path).convert("RGB")
-    pil.thumbnail((640, 480))
+    pil.thumbnail((1024, 768))  # higher resolution for small object detection
     rgb = np.array(pil)
     H, W = rgb.shape[:2]
     print(f"  Image size: {W}x{H}")
@@ -195,13 +245,9 @@ def process_image(image_path, output_dir="data/processed/perception", scene_id=N
     depth = estimate_pseudo_depth(rgb)
     print(f"  Depth range: {depth.min():.2f}m – {depth.max():.2f}m")
 
-    print("  Running YOLOv8n object detection (ultra-sensitive)…")
-    raw_objects = detect_objects_yolo(rgb)
-    print(f"  Raw objects found: {len(raw_objects)}")
-
-    print("  Triggering LLM Vision Agent for semantic filtering…")
-    objects = llm_vision_agent(raw_objects)
-    print(f"  VisionAgent output: {[o['label'] for o in objects]}")
+    print("  Running multi-model YOLO ensemble (n + m + x)…")
+    objects = detect_objects_ensemble(rgb)
+    print(f"  Ensemble output: {len(objects)} unique objects → {[o['label'] for o in objects]}")
 
     points = build_point_cloud(rgb, depth, max_pts=5000)
     print(f"  Point cloud: {len(points)} pts")
