@@ -454,6 +454,13 @@ STaR \cite{zelikman2022star} is a bootstrapping technique for improving chain-of
 
 The scene graph provides a perfect oracle: the answer to ``What is left of the bed?'' is deterministically computable by traversing edges with relation \texttt{left\_of} from the ``bed'' node. This makes STaR particularly well-suited to our domain.
 
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig_star_loop.png}
+  \caption{\textbf{STaR Bootstrapping Loop.} The LLM generates chain-of-thought rationales and answers which are verified against the geometric scene graph oracle. Successful traces (correct answers) are stored in the alignment corpus for iterative fine-tuning.}
+  \label{fig:star_loop}
+\end{figure}
+
 \subsection{RLVR: Reinforcement Learning with Verifiable Rewards}
 Following DeepSeek-R1 \cite{deepseek2025r1}, we use a deterministic Outcome Reward Model (ORM) rather than a learned reward model. The ORM score is:
 \begin{equation}
