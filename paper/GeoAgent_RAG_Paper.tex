@@ -373,17 +373,17 @@ We orchestrate the reasoning pipeline as eight specialised agents via LangGraph 
 \label{tab:agents}
 \begin{tabular}{@{}cll@{}}
 \toprule
-\textbf{\#} & \textbf{Agent} & \textbf{Responsibility} \\
+\textbf{\#} & \textbf{Agent} & \textbf{Responsibility / Functional Role} \\
 \midrule
-1 & VisionAgent      & YOLO ensemble detection \\
-2 & DepthAgent        & Pseudo-depth estimation \\
-3 & SceneGraphAgent   & Node + edge construction \\
+1 & VisionAgent      & Multi-model YOLO ensemble (n+m+x) detection \\
+2 & DepthAgent        & Pseudo-depth derivation via LIGHT/SAT metrics \\
+3 & SceneGraphAgent   & Deterministic 3D back-projection + Spatial edges \\
 \midrule
-4 & DecomposerAgent   & Query decomposition \\
-5 & ParserAgent       & Constraint formalisation \\
-6 & RetrieverAgent    & Subgraph retrieval \\
-7 & ReasonerAgent     & STaR chain-of-thought \\
-8 & VerifierAgent     & RLVR/ORM verification \\
+4 & DecomposerAgent   & Query decomposition into atomic predicates \\
+5 & ParserAgent       & Constraint formalisation and entity mapping \\
+6 & RetrieverAgent    & Subgraph traversal and neighborhood retrieval \\
+7 & ReasonerAgent     & STaR trace generation and GoT reasoning \\
+8 & VerifierAgent     & RLVR outcome grading and PRM verification \\
 \bottomrule
 \end{tabular}
 \end{table}
