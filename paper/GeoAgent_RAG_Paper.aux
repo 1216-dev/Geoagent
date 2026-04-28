@@ -4,82 +4,144 @@
 \providecommand\HyField@AuxAddToCoFields[2]{}
 \citation{openai2023gpt4v}
 \citation{liu2023llava}
+\citation{gemini2024}
 \@writefile{toc}{\contentsline {section}{\numberline {1}Introduction}{1}{section.1}\protected@file@percent }
+\citation{lewis2020rag}
 \citation{xu2017scene}
 \citation{tang2020unbiased}
+\citation{zellers2018neural}
+\citation{krishna2017visual}
 \citation{lewis2020rag}
 \citation{soman2023kgrag}
 \citation{he2024gretriever}
+\citation{edge2024graphrag}
 \citation{chen2024spatialvlm}
 \citation{cheng2024spatialrgpt}
+\citation{hong20233dllm}
 \citation{lightman2023prm}
 \citation{zelikman2022star}
 \citation{deepseek2025r1}
+\citation{fastapi}
 \@writefile{toc}{\contentsline {section}{\numberline {2}Related Work}{2}{section.2}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {2.1}Scene Graph Generation}{2}{subsection.2.1}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {2.2}Retrieval-Augmented Generation}{2}{subsection.2.2}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {2.3}Spatial Reasoning in VQA}{2}{subsection.2.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {2.4}Process Reward Models and STaR}{2}{subsection.2.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.4}Process Reward Models and Self-Taught Reasoning}{2}{subsection.2.4}\protected@file@percent }
 \@writefile{toc}{\contentsline {section}{\numberline {3}System Architecture}{2}{section.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {4}Perception Pipeline}{2}{section.4}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Image Preprocessing}{2}{subsection.4.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Pseudo-Depth Estimation}{2}{subsection.4.2}\protected@file@percent }
-\newlabel{sec:depth}{{4.2}{2}{Pseudo-Depth Estimation}{subsection.4.2}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces \textbf  {GeoAgent-RAG System Architecture.} The platform comprises three layers: a Next.js frontend dashboard with four interactive phases (Upload, Point Cloud, Scene Graph, Q\&A), a FastAPI backend exposing REST endpoints, and a Python perception pipeline that converts raw images into 3D scene graphs. The 8-Agent Pipeline on the right shows the full reasoning stack from perception through verification.}}{3}{figure.1}\protected@file@percent }
+\newlabel{fig:architecture}{{1}{3}{\textbf {GeoAgent-RAG System Architecture.} The platform comprises three layers: a Next.js frontend dashboard with four interactive phases (Upload, Point Cloud, Scene Graph, Q\&A), a FastAPI backend exposing REST endpoints, and a Python perception pipeline that converts raw images into 3D scene graphs. The 8-Agent Pipeline on the right shows the full reasoning stack from perception through verification}{figure.1}{}}
+\citation{cozman1997depth}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces \textbf  {End-to-End Perception Pipeline.} From input image through LAB+HSV colour-space depth estimation, multi-scale YOLOv8 ensemble detection, IoU-based NMS deduplication, pinhole camera back-projection, to the final 3D scene graph.}}{4}{figure.2}\protected@file@percent }
+\newlabel{fig:pipeline}{{2}{4}{\textbf {End-to-End Perception Pipeline.} From input image through LAB+HSV colour-space depth estimation, multi-scale YOLOv8 ensemble detection, IoU-based NMS deduplication, pinhole camera back-projection, to the final 3D scene graph}{figure.2}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {4}Perception Pipeline}{4}{section.4}\protected@file@percent }
+\newlabel{sec:perception}{{4}{4}{Perception Pipeline}{section.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Image Preprocessing}{4}{subsection.4.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Pseudo-Depth Estimation}{4}{subsection.4.2}\protected@file@percent }
+\newlabel{sec:depth}{{4.2}{4}{Pseudo-Depth Estimation}{subsection.4.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Multi-Model YOLO Ensemble Object Detection}{5}{subsection.4.3}\protected@file@percent }
+\newlabel{sec:detection}{{4.3}{5}{Multi-Model YOLO Ensemble Object Detection}{subsection.4.3}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces YOLO Model Ensemble Configuration}}{5}{table.1}\protected@file@percent }
+\newlabel{tab:ensemble}{{1}{5}{YOLO Model Ensemble Configuration}{table.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.4}IoU-Based Cross-Model NMS}{5}{subsection.4.4}\protected@file@percent }
+\newlabel{sec:nms}{{4.4}{5}{IoU-Based Cross-Model NMS}{subsection.4.4}{}}
+\newlabel{eq:iou}{{1}{5}{IoU-Based Cross-Model NMS}{equation.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.5}Pinhole Camera Back-Projection}{6}{subsection.4.5}\protected@file@percent }
+\newlabel{sec:pinhole}{{4.5}{6}{Pinhole Camera Back-Projection}{subsection.4.5}{}}
+\newlabel{eq:forward_u}{{4}{6}{Pinhole Camera Back-Projection}{equation.4}{}}
+\newlabel{eq:forward_v}{{5}{6}{Pinhole Camera Back-Projection}{equation.5}{}}
+\newlabel{eq:backproj_x}{{6}{6}{Pinhole Camera Back-Projection}{equation.6}{}}
+\newlabel{eq:backproj_y}{{7}{6}{Pinhole Camera Back-Projection}{equation.7}{}}
+\newlabel{eq:backproj_z}{{8}{6}{Pinhole Camera Back-Projection}{equation.8}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.6}Point Cloud Generation}{6}{subsection.4.6}\protected@file@percent }
+\newlabel{eq:pointcloud}{{9}{6}{Point Cloud Generation}{equation.9}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {5}Scene Graph Construction}{6}{section.5}\protected@file@percent }
+\newlabel{sec:scenegraph}{{5}{6}{Scene Graph Construction}{section.5}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces \textbf  {3D Point Cloud with Scene Graph Overlay.} A reconstructed indoor scene showing the dense point cloud (coloured points) with detected objects, their bounding boxes, and scene graph relationship labels overlaid in the 3D view. The graph nodes correspond to detected objects (chair, table, bookshelf, lamp) with edges encoding spatial relationships.}}{6}{figure.3}\protected@file@percent }
+\newlabel{fig:pointcloud}{{3}{6}{\textbf {3D Point Cloud with Scene Graph Overlay.} A reconstructed indoor scene showing the dense point cloud (coloured points) with detected objects, their bounding boxes, and scene graph relationship labels overlaid in the 3D view. The graph nodes correspond to detected objects (chair, table, bookshelf, lamp) with edges encoding spatial relationships}{figure.3}{}}
+\citation{lewis2020rag}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.1}Node Construction}{7}{subsection.5.1}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces \textbf  {Scene Graph with 6 Spatial Relations.} Each node is a detected object labelled with its 3D coordinates. Edges encode computed spatial relationships: left\_of (purple), right\_of (purple), above (orange, dashed), near (green), overlapping (amber), behind (blue, dashed). Each edge also carries a metric distance value for Graph-RAG retrieval scoring.}}{7}{figure.4}\protected@file@percent }
+\newlabel{fig:scene_graph}{{4}{7}{\textbf {Scene Graph with 6 Spatial Relations.} Each node is a detected object labelled with its 3D coordinates. Edges encode computed spatial relationships: left\_of (purple), right\_of (purple), above (orange, dashed), near (green), overlapping (amber), behind (blue, dashed). Each edge also carries a metric distance value for Graph-RAG retrieval scoring}{figure.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.2}Spatial Edge Computation}{7}{subsection.5.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {6}Graph-RAG Reasoning Pipeline}{7}{section.6}\protected@file@percent }
+\newlabel{sec:reasoning}{{6}{7}{Graph-RAG Reasoning Pipeline}{section.6}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {6.1}Graph-RAG vs.\ Text-RAG}{7}{subsection.6.1}\protected@file@percent }
 \citation{langgraph2024}
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Multi-Model YOLO Ensemble}{3}{subsection.4.3}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces YOLO Model Ensemble Configuration}}{3}{table.1}\protected@file@percent }
-\newlabel{tab:ensemble}{{1}{3}{YOLO Model Ensemble Configuration}{table.1}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.4}IoU-Based Cross-Model NMS}{3}{subsection.4.4}\protected@file@percent }
-\newlabel{sec:nms}{{4.4}{3}{IoU-Based Cross-Model NMS}{subsection.4.4}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.5}Pinhole Camera Back-Projection}{3}{subsection.4.5}\protected@file@percent }
-\newlabel{sec:pinhole}{{4.5}{3}{Pinhole Camera Back-Projection}{subsection.4.5}{}}
-\newlabel{eq:backproj_x}{{5}{3}{Pinhole Camera Back-Projection}{equation.5}{}}
-\newlabel{eq:backproj_y}{{6}{3}{Pinhole Camera Back-Projection}{equation.6}{}}
-\newlabel{eq:backproj_z}{{7}{3}{Pinhole Camera Back-Projection}{equation.7}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.6}Point Cloud Generation}{3}{subsection.4.6}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {5}Scene Graph Construction}{3}{section.5}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.1}Node Construction}{3}{subsection.5.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.2}Spatial Edge Computation}{3}{subsection.5.2}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces \textbf  {Interactive Scene Graph Explorer (Frontend).} The force-directed layout separates nodes by at least 110px. Edges are rendered as B\'{e}zier curves with colour-coded relation labels: purple (left/right), green (near), orange dashed (above/below), amber (overlapping). Each node shows its 3D bounding box dimensions. The colour legend at the bottom provides a reference.}}{8}{figure.5}\protected@file@percent }
+\newlabel{fig:ui_scenegraph}{{5}{8}{\textbf {Interactive Scene Graph Explorer (Frontend).} The force-directed layout separates nodes by at least 110px. Edges are rendered as B\'{e}zier curves with colour-coded relation labels: purple (left/right), green (near), orange dashed (above/below), amber (overlapping). Each node shows its 3D bounding box dimensions. The colour legend at the bottom provides a reference}{figure.5}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Spatial Relation Types and Visual Encoding}}{8}{table.2}\protected@file@percent }
+\newlabel{tab:relations}{{2}{8}{Spatial Relation Types and Visual Encoding}{table.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {6.2}Multi-Agent Architecture}{8}{subsection.6.2}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces 8-Agent Pipeline Architecture}}{8}{table.3}\protected@file@percent }
+\newlabel{tab:agents}{{3}{8}{8-Agent Pipeline Architecture}{table.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {6.3}Query Processing}{8}{subsection.6.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {6.4}Graph-of-Thought (GoT) Scoring}{8}{subsection.6.4}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces \textbf  {GeoAgent-RAG 6-Phase Build Pipeline and Runtime Query Flow.} \textit  {Top:} The six build phases from scene graph construction through evaluation. \textit  {Bottom:} The runtime query flow showing decomposition, Graph-RAG retrieval, Graph-of-Thought reasoning, and final answer generation.}}{9}{figure.6}\protected@file@percent }
+\newlabel{fig:build_pipeline}{{6}{9}{\textbf {GeoAgent-RAG 6-Phase Build Pipeline and Runtime Query Flow.} \textit {Top:} The six build phases from scene graph construction through evaluation. \textit {Bottom:} The runtime query flow showing decomposition, Graph-RAG retrieval, Graph-of-Thought reasoning, and final answer generation}{figure.6}{}}
 \citation{zelikman2022star}
 \citation{deepseek2025r1}
 \citation{lightman2023prm}
-\@writefile{toc}{\contentsline {section}{\numberline {6}Graph-RAG Reasoning Pipeline}{4}{section.6}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {6.1}Multi-Agent Architecture}{4}{subsection.6.1}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Multi-Agent Pipeline}}{4}{table.2}\protected@file@percent }
-\newlabel{tab:agents}{{2}{4}{Multi-Agent Pipeline}{table.2}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {6.2}Query Processing}{4}{subsection.6.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {7}Research Foundations}{4}{section.7}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {7.1}STaR: Self-Taught Reasoner}{4}{subsection.7.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {7.2}RLVR: RL with Verifiable Rewards}{4}{subsection.7.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {7.3}PRM: Process Reward Model}{4}{subsection.7.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {8}Frontend Visualization}{4}{section.8}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {8.1}3D Point Cloud Renderer}{4}{subsection.8.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {8.2}Scene Graph Explorer}{5}{subsection.8.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {9}Experimental Results}{5}{section.9}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {9.1}Object Detection Coverage}{5}{subsection.9.1}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Object Detection: Single Model vs.\ Ensemble}}{5}{table.3}\protected@file@percent }
-\newlabel{tab:detection}{{3}{5}{Object Detection: Single Model vs.\ Ensemble}{table.3}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {9.2}Scene Graph Quality}{5}{subsection.9.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {9.3}Query Accuracy}{5}{subsection.9.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {10}Discussion}{5}{section.10}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {10.1}Advantages}{5}{subsection.10.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {10.2}Limitations}{5}{subsection.10.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {10.3}Future Work}{5}{subsection.10.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {11}Conclusion}{5}{section.11}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {7}Research Foundations}{10}{section.7}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.1}STaR: Self-Taught Reasoner}{10}{subsection.7.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.2}RLVR: Reinforcement Learning with Verifiable Rewards}{10}{subsection.7.2}\protected@file@percent }
+\newlabel{eq:orm}{{13}{10}{RLVR: Reinforcement Learning with Verifiable Rewards}{equation.13}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.3}PRM: Process Reward Model}{10}{subsection.7.3}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces PRM Step-Level Scoring Dimensions}}{10}{table.4}\protected@file@percent }
+\newlabel{tab:prm}{{4}{10}{PRM Step-Level Scoring Dimensions}{table.4}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {8}Frontend Visualization}{10}{section.8}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces \textbf  {3D Scene Graph Visualisation overlaid on a real building scene.} Node B1 at top is the root observation point, with R1--R8 representing detected room regions. Coloured edges show retrieval connections (red = high priority, green/yellow = medium, pink = low). Red dots represent dense point cloud measurements used for depth estimation. This illustrates how Graph-RAG retrieval operates over real 3D spatial structures.}}{11}{figure.7}\protected@file@percent }
+\newlabel{fig:3d_scenegraph}{{7}{11}{\textbf {3D Scene Graph Visualisation overlaid on a real building scene.} Node B1 at top is the root observation point, with R1--R8 representing detected room regions. Coloured edges show retrieval connections (red = high priority, green/yellow = medium, pink = low). Red dots represent dense point cloud measurements used for depth estimation. This illustrates how Graph-RAG retrieval operates over real 3D spatial structures}{figure.7}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {8.1}3D Point Cloud Renderer}{11}{subsection.8.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {8.2}Scene Graph Explorer}{11}{subsection.8.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {8.3}Agent Q\&A Interface}{11}{subsection.8.3}\protected@file@percent }
+\citation{ranftl2020midas}
+\citation{bhat2023zoedepth}
+\citation{yang2024depthanything}
+\@writefile{toc}{\contentsline {section}{\numberline {9}Experimental Results}{12}{section.9}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.1}Object Detection Coverage}{12}{subsection.9.1}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {5}{\ignorespaces Detection Coverage: Single Model vs.\ Ensemble}}{12}{table.5}\protected@file@percent }
+\newlabel{tab:detection}{{5}{12}{Detection Coverage: Single Model vs.\ Ensemble}{table.5}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.2}Scene Graph Statistics}{12}{subsection.9.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.3}Spatial Query Accuracy}{12}{subsection.9.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.4}Inference Timing}{12}{subsection.9.4}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {6}{\ignorespaces Per-Component Inference Time (CPU, Apple M-series)}}{12}{table.6}\protected@file@percent }
+\newlabel{tab:timing}{{6}{12}{Per-Component Inference Time (CPU, Apple M-series)}{table.6}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {10}Discussion}{12}{section.10}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {10.1}Advantages over VLM-Based Approaches}{12}{subsection.10.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {10.2}Limitations and Mitigations}{12}{subsection.10.2}\protected@file@percent }
+\citation{liu2023grounding}
+\citation{minderer2024owlv2}
+\citation{yang2024depthanything}
+\citation{kirillov2023sam}
 \bibstyle{plain}
 \bibcite{openai2023gpt4v}{1}
 \bibcite{liu2023llava}{2}
-\bibcite{lewis2020rag}{3}
-\bibcite{xu2017scene}{4}
-\bibcite{tang2020unbiased}{5}
-\bibcite{soman2023kgrag}{6}
-\bibcite{he2024gretriever}{7}
-\bibcite{chen2024spatialvlm}{8}
-\bibcite{cheng2024spatialrgpt}{9}
-\bibcite{zelikman2022star}{10}
-\bibcite{lightman2023prm}{11}
-\bibcite{deepseek2025r1}{12}
-\bibcite{redmon2016yolo}{13}
-\bibcite{jocher2023yolov8}{14}
-\bibcite{langgraph2024}{15}
-\gdef \@abspage@last{6}
+\bibcite{gemini2024}{3}
+\bibcite{lewis2020rag}{4}
+\bibcite{xu2017scene}{5}
+\bibcite{tang2020unbiased}{6}
+\bibcite{zellers2018neural}{7}
+\bibcite{krishna2017visual}{8}
+\bibcite{soman2023kgrag}{9}
+\bibcite{he2024gretriever}{10}
+\bibcite{edge2024graphrag}{11}
+\@writefile{toc}{\contentsline {subsection}{\numberline {10.3}Future Work}{13}{subsection.10.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {11}Conclusion}{13}{section.11}\protected@file@percent }
+\bibcite{chen2024spatialvlm}{12}
+\bibcite{cheng2024spatialrgpt}{13}
+\bibcite{hong20233dllm}{14}
+\bibcite{zelikman2022star}{15}
+\bibcite{lightman2023prm}{16}
+\bibcite{deepseek2025r1}{17}
+\bibcite{redmon2016yolo}{18}
+\bibcite{jocher2023yolov8}{19}
+\bibcite{langgraph2024}{20}
+\bibcite{fastapi}{21}
+\bibcite{cozman1997depth}{22}
+\bibcite{ranftl2020midas}{23}
+\bibcite{bhat2023zoedepth}{24}
+\bibcite{yang2024depthanything}{25}
+\bibcite{liu2023grounding}{26}
+\bibcite{minderer2024owlv2}{27}
+\bibcite{kirillov2023sam}{28}
+\gdef \@abspage@last{14}

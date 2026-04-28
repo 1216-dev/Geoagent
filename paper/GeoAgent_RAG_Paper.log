@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.28 (TeX Live 2025) (preloaded format=pdflatex 2025.7.24)  27 APR 2026 19:40
+This is pdfTeX, Version 3.141592653-2.6-1.40.28 (TeX Live 2025) (preloaded format=pdflatex 2025.7.24)  27 APR 2026 20:01
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -272,38 +272,38 @@ Package: ifvtex 2019/10/25 v1.7 ifvtex legacy package. Use iftex instead.
 \Gm@layoutvoffset=\dimen184
 \Gm@dimlist=\toks25
 )
-Package hyperref Info: Option `colorlinks' set `true' on input line 15.
+Package hyperref Info: Option `colorlinks' set `true' on input line 17.
  (/Users/devshree/Library/TinyTeX/texmf-dist/tex/latex/l3backend/l3backend-pdftex.def
 File: l3backend-pdftex.def 2025-06-09 L3 backend support: PDF output (pdfTeX)
 \l__color_backend_stack_int=\count314
 ) (./GeoAgent_RAG_Paper.aux)
 \openout1 = `GeoAgent_RAG_Paper.aux'.
 
-LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 31.
-LaTeX Font Info:    ... okay on input line 31.
-LaTeX Font Info:    Checking defaults for OMS/cmsy/m/n on input line 31.
-LaTeX Font Info:    ... okay on input line 31.
-LaTeX Font Info:    Checking defaults for OT1/cmr/m/n on input line 31.
-LaTeX Font Info:    ... okay on input line 31.
-LaTeX Font Info:    Checking defaults for T1/cmr/m/n on input line 31.
-LaTeX Font Info:    ... okay on input line 31.
-LaTeX Font Info:    Checking defaults for TS1/cmr/m/n on input line 31.
-LaTeX Font Info:    ... okay on input line 31.
-LaTeX Font Info:    Checking defaults for OMX/cmex/m/n on input line 31.
-LaTeX Font Info:    ... okay on input line 31.
-LaTeX Font Info:    Checking defaults for U/cmr/m/n on input line 31.
-LaTeX Font Info:    ... okay on input line 31.
-LaTeX Font Info:    Checking defaults for PD1/pdf/m/n on input line 31.
-LaTeX Font Info:    ... okay on input line 31.
-LaTeX Font Info:    Checking defaults for PU/pdf/m/n on input line 31.
-LaTeX Font Info:    ... okay on input line 31.
+LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 34.
+LaTeX Font Info:    ... okay on input line 34.
+LaTeX Font Info:    Checking defaults for OMS/cmsy/m/n on input line 34.
+LaTeX Font Info:    ... okay on input line 34.
+LaTeX Font Info:    Checking defaults for OT1/cmr/m/n on input line 34.
+LaTeX Font Info:    ... okay on input line 34.
+LaTeX Font Info:    Checking defaults for T1/cmr/m/n on input line 34.
+LaTeX Font Info:    ... okay on input line 34.
+LaTeX Font Info:    Checking defaults for TS1/cmr/m/n on input line 34.
+LaTeX Font Info:    ... okay on input line 34.
+LaTeX Font Info:    Checking defaults for OMX/cmex/m/n on input line 34.
+LaTeX Font Info:    ... okay on input line 34.
+LaTeX Font Info:    Checking defaults for U/cmr/m/n on input line 34.
+LaTeX Font Info:    ... okay on input line 34.
+LaTeX Font Info:    Checking defaults for PD1/pdf/m/n on input line 34.
+LaTeX Font Info:    ... okay on input line 34.
+LaTeX Font Info:    Checking defaults for PU/pdf/m/n on input line 34.
+LaTeX Font Info:    ... okay on input line 34.
  (/Users/devshree/Library/TinyTeX/texmf-dist/tex/latex/epstopdf-pkg/epstopdf-base.sty
 Package: epstopdf-base 2020-01-24 v2.11 Base part for package epstopdf
 Package epstopdf-base Info: Redefining graphics rule for `.eps' on input line 485.
  (/Users/devshree/Library/TinyTeX/texmf-dist/tex/latex/latexconfig/epstopdf-sys.cfg
 File: epstopdf-sys.cfg 2010/07/13 v1.3 Configuration of (r)epstopdf for TeX Live
 ))
-Package hyperref Info: Link coloring ON on input line 31.
+Package hyperref Info: Link coloring ON on input line 34.
  (./GeoAgent_RAG_Paper.out) (./GeoAgent_RAG_Paper.out)
 \@outlinefile=\write3
 \openout3 = `GeoAgent_RAG_Paper.out'.
@@ -317,15 +317,15 @@ Package hyperref Info: Link coloring ON on input line 31.
 * layout: <same size as paper>
 * layoutoffset:(h,v)=(0.0pt,0.0pt)
 * modes: 
-* h-part:(L,W,R)=(61.42993pt, 491.43513pt, 61.42993pt)
-* v-part:(T,H,B)=(61.42993pt, 672.11012pt, 61.42993pt)
+* h-part:(L,W,R)=(54.2025pt, 505.89pt, 54.2025pt)
+* v-part:(T,H,B)=(54.2025pt, 686.56499pt, 54.2025pt)
 * \paperwidth=614.295pt
 * \paperheight=794.96999pt
-* \textwidth=491.43513pt
-* \textheight=672.11012pt
-* \oddsidemargin=-10.84006pt
-* \evensidemargin=-10.84006pt
-* \topmargin=-47.84006pt
+* \textwidth=505.89pt
+* \textheight=686.56499pt
+* \oddsidemargin=-18.06749pt
+* \evensidemargin=-18.06749pt
+* \topmargin=-55.06749pt
 * \headheight=12.0pt
 * \headsep=25.0pt
 * \topskip=11.0pt
@@ -343,31 +343,33 @@ Package hyperref Info: Link coloring ON on input line 31.
 * \@reversemarginfalse
 * (1in=72.27pt=25.4mm, 1cm=28.453pt)
 
-LaTeX Font Info:    Trying to load font information for U+msa on input line 33.
+LaTeX Font Info:    Trying to load font information for U+msa on input line 36.
 (/Users/devshree/Library/TinyTeX/texmf-dist/tex/latex/amsfonts/umsa.fd
 File: umsa.fd 2013/01/14 v3.01 AMS symbols A
 )
-LaTeX Font Info:    Trying to load font information for U+msb on input line 33.
+LaTeX Font Info:    Trying to load font information for U+msb on input line 36.
  (/Users/devshree/Library/TinyTeX/texmf-dist/tex/latex/amsfonts/umsb.fd
 File: umsb.fd 2013/01/14 v3.01 AMS symbols B
 )
-Underfull \hbox (badness 1616) in paragraph at lines 36--38
-\T1/cmr/m/n/10.95 form for grounded 3D spa-tial rea-son-ing from
+Underfull \hbox (badness 1253) in paragraph at lines 41--43
+\T1/cmr/m/n/10.95 base for a novel \T1/cmr/m/it/10.95 Graph-RAG \T1/cmr/m/n/10.95 re-trieval pipeline,
  []
 
 
-Underfull \vbox (badness 10000) has occurred while \output is active []
-
-
-
-
-Underfull \hbox (badness 5008) in paragraph at lines 51--52
-[]\T1/cmr/bx/n/10.95 Reconstructs \T1/cmr/m/n/10.95 3D po-si-tions via pseudo-
+Underfull \hbox (badness 1776) in paragraph at lines 41--43
+\T1/cmr/m/n/10.95 where spa-tial queries are an-swered by travers-
  []
 
 
-Underfull \hbox (badness 1946) in paragraph at lines 53--54
-[]\T1/cmr/bx/n/10.95 Reasons \T1/cmr/m/n/10.95 over this graph us-ing a multi-
+Underfull \hbox (badness 2096) in paragraph at lines 41--43
+\T1/cmr/m/n/10.95 ing graph edges en-cod-ing six met-ric 3D re-la-
+ []
+
+
+
+
+Underfull \hbox (badness 1824) in paragraph at lines 55--56
+[]\T1/cmr/m/n/10.95 We ad-dress this fun-da-men-tal lim-i-ta-tion with
  []
 
 
@@ -376,146 +378,252 @@ Underfull \hbox (badness 1946) in paragraph at lines 53--54
 
 
 ]
+Underfull \hbox (badness 1127) in paragraph at lines 60--61
+[]\T1/cmr/bx/n/10.95 Reasons \T1/cmr/m/n/10.95 over this graph us-ing an 8-agent
+ []
 
+<figures/fig_architecture.png, id=194, 642.4pt x 642.4pt>
+File: figures/fig_architecture.png Graphic file (type png)
+<use figures/fig_architecture.png>
+Package pdftex.def Info: figures/fig_architecture.png  used on input line 65.
+(pdftex.def)             Requested size: 465.41786pt x 465.42911pt.
 
-
-[2]
-Underfull \hbox (badness 10000) in paragraph at lines 113--114
-\T1/cmr/m/n/10.95 Single-model ob-ject de-tec-tion suf-fers from
+Underfull \hbox (badness 1590) in paragraph at lines 78--79
+\T1/cmr/m/n/10.95 ``be-hind'') are un-der-rep-re-sented. Our ap-proach
  []
 
 
-Underfull \hbox (badness 2035) in paragraph at lines 113--114
-\T1/cmr/m/n/10.95 architecture-specific blind spots. We em-ploy
+
+
+
+[2] [3 <./figures/fig_architecture.png>]
+<figures/fig_pipeline.png, id=242, 642.4pt x 642.4pt>
+File: figures/fig_pipeline.png Graphic file (type png)
+<use figures/fig_pipeline.png>
+Package pdftex.def Info: figures/fig_pipeline.png  used on input line 104.
+(pdftex.def)             Requested size: 247.94499pt x 247.9472pt.
+
+Underfull \hbox (badness 1092) in paragraph at lines 105--105
+[]\T1/cmr/m/n/10.95 Figure 2: []\T1/cmr/bx/n/10.95 End-to-End Per-cep-tion Pipeline.
  []
 
 
-Overfull \hbox (49.13716pt too wide) in paragraph at lines 119--128
+
+
+Underfull \hbox (badness 3250) in paragraph at lines 136--137
+[]\T1/cmr/m/n/10.95 Convert $\OML/cmm/m/it/10.95 I$ \T1/cmr/m/n/10.95 to HSV colour space; ex-tract
+ []
+
+
+
+[4 <./figures/fig_pipeline.png>]
+Overfull \hbox (30.27536pt too wide) in paragraph at lines 156--165
  [][] 
  []
 
 
-
-
-Overfull \hbox (3.7889pt too wide) detected at line 188
-[][][]\OML/cmm/m/it/10.95 r[] \OT1/cmr/m/n/10.95 = []
- []
-
-
-Underfull \hbox (badness 10000) in paragraph at lines 193--193
-[]\T1/cmr/bx/n/14.4 Graph-RAG Rea-son-ing
- []
-
-
-Overfull \hbox (19.14188pt too wide) in paragraph at lines 202--217
- [][] 
- []
-
-
-
-[3]
-Underfull \hbox (badness 1226) in paragraph at lines 229--230
-[]\T1/cmr/m/n/10.95 This is fun-da-men-tally dif-fer-ent from vector-
- []
-
-
-Underfull \hbox (badness 1609) in paragraph at lines 242--243
-\T1/cmr/m/n/10.95 STaR [[]] boot-straps rea-son-ing by gen-er-at-ing
+Underfull \hbox (badness 6110) in paragraph at lines 172--173
+\T1/cmr/bx/n/10.95 Input: \T1/cmr/m/n/10.95 RGB im-age $\OML/cmm/m/it/10.95 I$\T1/cmr/m/n/10.95 , model set $\OMS/cmsy/m/n/10.95 M \OT1/cmr/m/n/10.95 =
  []
 
 
 
 
-
-[4]
-Overfull \hbox (56.14015pt too wide) in paragraph at lines 291--300
- [][] 
- []
-
-
-Underfull \hbox (badness 1742) in paragraph at lines 305--306
-\T1/cmr/m/n/10.95 types: left_of/right_of (12), over-lap-ping (8),
- []
-
-
-
-
-Underfull \hbox (badness 1466) in paragraph at lines 317--318
-[]\T1/cmr/bx/n/10.95 Interpretable: \T1/cmr/m/n/10.95 Full rea-son-ing traces are
- []
-
-
-Underfull \hbox (badness 4832) in paragraph at lines 324--325
-[]\T1/cmr/bx/n/10.95 Object classes: \T1/cmr/m/n/10.95 YOLO is lim-ited to
- []
-
-
-Underfull \hbox (badness 1062) in paragraph at lines 325--326
-[]\T1/cmr/bx/n/10.95 Semantic re-la-tions: \T1/cmr/m/n/10.95 Only ge-o-met-ric re-
- []
-
-
-Underfull \hbox (badness 2384) in paragraph at lines 335--336
-\T1/cmr/m/n/10.95 We pre-sented GeoAgent-RAG, a sys-tem that
+Underfull \hbox (badness 3439) in paragraph at lines 198--199
+[]\T1/cmr/m/n/10.95 For two axis-aligned bound-ing boxes $\OML/cmm/m/it/10.95 A \OT1/cmr/m/n/10.95 =
  []
 
 
 
 [5]
-Underfull \hbox (badness 1845) in paragraph at lines 357--358
-[]\T1/cmr/m/n/10.95 K. So-man et al., ``Biomed-i-cal Knowl-edge
+<figures/fig_pointcloud_overlay.jpg, id=287, 1027.84pt x 1027.84pt>
+File: figures/fig_pointcloud_overlay.jpg Graphic file (type jpg)
+<use figures/fig_pointcloud_overlay.jpg>
+Package pdftex.def Info: figures/fig_pointcloud_overlay.jpg  used on input line 257.
+(pdftex.def)             Requested size: 247.94499pt x 247.94131pt.
+
+
+
+
+[6 <./figures/fig_pointcloud_overlay.jpg>]
+<figures/fig_scene_graph.png, id=301, 642.4pt x 642.4pt>
+File: figures/fig_scene_graph.png Graphic file (type png)
+<use figures/fig_scene_graph.png>
+Package pdftex.def Info: figures/fig_scene_graph.png  used on input line 279.
+(pdftex.def)             Requested size: 235.54698pt x 235.5474pt.
+
+
+
+Underfull \hbox (badness 2913) in paragraph at lines 297--298
+[]\T1/cmr/bx/n/10.95 if $[]\OT1/cmr/m/n/10.95 (\OT1/cmr/bx/n/10.95 b[]\OT1/cmr/m/n/10.95 ) \OMS/cmsy/m/n/10.95 \ []\OT1/cmr/m/n/10.95 (\OT1/cmr/bx/n/10.95 b[]\OT1/cmr/m/n/10.95 ) \OMS/cmsy/m/n/10.95 6\OT1/cmr/m/n/10.95 = \OMS/cmsy/m/n/10.95 ;$\T1/cmr/m/n/10.95 : $\OML/cmm/m/it/10.95 r \OMS/cmsy/m/n/10.95  $
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 357--358
-\T1/cmr/m/n/10.95 Graph-Enhanced Prompt Gen-er-a-tion for
+Overfull \hbox (66.4596pt too wide) detected at line 319
+[][][][]\OT1/cmr/m/n/10.95 (\OML/cmm/m/it/10.95 A\OT1/cmr/m/n/10.95 ) \OMS/cmsy/m/n/10.95 \ []\OT1/cmr/m/n/10.95 (\OML/cmm/m/it/10.95 B\OT1/cmr/m/n/10.95 ) \OMS/cmsy/m/n/10.95 6\OT1/cmr/m/n/10.95 = \OMS/cmsy/m/n/10.95 ;  ([])  []
+ []
+
+<figures/fig_ui_scenegraph.png, id=302, 1027.84pt x 597.23125pt>
+File: figures/fig_ui_scenegraph.png Graphic file (type png)
+<use figures/fig_ui_scenegraph.png>
+Package pdftex.def Info: figures/fig_ui_scenegraph.png  used on input line 325.
+(pdftex.def)             Requested size: 247.94499pt x 144.06746pt.
+
+Underfull \hbox (badness 1142) in paragraph at lines 326--326
+\T1/cmr/m/n/10.95 nodes by at least 110px. Edges are ren-dered
  []
 
 
-Underfull \hbox (badness 5147) in paragraph at lines 360--361
-[]\T1/cmr/m/n/10.95 X. He et al., ``G-Retriever: Retrieval-
+Underfull \hbox (badness 1199) in paragraph at lines 326--326
+\T1/cmr/m/n/10.95 pur-ple (left/right), green (near), or-ange dashed
  []
 
 
-Underfull \hbox (badness 2856) in paragraph at lines 363--364
-[]\T1/cmr/m/n/10.95 B. Chen et al., ``Spa-tialVLM: En-dow-ing
- []
-
-
-Underfull \hbox (badness 2318) in paragraph at lines 375--376
-[]\T1/cmr/m/n/10.95 DeepSeek-AI, ``DeepSeek-R1: In-cen-tiviz-ing
+Overfull \hbox (9.85187pt too wide) in paragraph at lines 336--350
+ [][] 
  []
 
 
 
+[7 <./figures/fig_scene_graph.png>]
+<figures/fig_build_pipeline.png, id=326, 899.36pt x 1027.84pt>
+File: figures/fig_build_pipeline.png Graphic file (type png)
+<use figures/fig_build_pipeline.png>
+Package pdftex.def Info: figures/fig_build_pipeline.png  used on input line 393.
+(pdftex.def)             Requested size: 430.00958pt x 491.4442pt.
 
-Underfull \hbox (badness 3088) in paragraph at lines 384--385
-[]\T1/cmr/m/n/10.95 LangChain, ``Lang-Graph: Build State-ful,
+Overfull \hbox (257.945pt too wide) in paragraph at lines 400--402
+[]
  []
 
 
 
-[6] (./GeoAgent_RAG_Paper.aux)
+
+Underfull \hbox (badness 10000) in paragraph at lines 409--410
+[]\T1/cmr/bx/n/10.95 Match an-chor: $\OML/cmm/m/it/10.95 n[] \OMS/cmsy/m/n/10.95  
+ []
+
+
+Overfull \hbox (257.945pt too wide) in paragraph at lines 418--419
+[] 
+ []
+
+
+
+[8 <./figures/fig_ui_scenegraph.png>] [9 <./figures/fig_build_pipeline.png>]
+Underfull \hbox (badness 10000) in paragraph at lines 446--447
+[]\T1/cmr/m/n/10.95 Compute ground truth: $\OML/cmm/m/it/10.95 a[] \OT1/cmr/m/n/10.95 =
+ []
+
+
+Overfull \hbox (112.38588pt too wide) detected at line 462
+[][][]\OML/cmm/m/it/10.95 R[] \OT1/cmr/m/n/10.95 = [] + [] + [] + []
+ []
+
+
+
+<figures/fig_3d_scenegraph.jpg, id=358, 780.9175pt x 1027.84pt>
+File: figures/fig_3d_scenegraph.jpg Graphic file (type jpg)
+<use figures/fig_3d_scenegraph.jpg>
+Package pdftex.def Info: figures/fig_3d_scenegraph.jpg  used on input line 495.
+(pdftex.def)             Requested size: 235.54698pt x 310.01683pt.
+
+Underfull \vbox (badness 1910) has occurred while \output is active []
+
+
+
+[10]
+
+
+Underfull \hbox (badness 1033) in paragraph at lines 533--534
+\T1/cmr/m/n/10.95 The Q&A panel dis-plays: the natural-language
+ []
+
+
+
+[11 <./figures/fig_3d_scenegraph.jpg>]
+Overfull \hbox (21.6916pt too wide) in paragraph at lines 547--557
+ [][] 
+ []
+
+
+Package amsmath Warning: Foreign command \atopwithdelims;
+(amsmath)                \frac or \genfrac should be used instead
+(amsmath)                 on input line 564.
+
+
+
+
+Underfull \hbox (badness 1275) in paragraph at lines 610--611
+\T1/cmr/m/n/10.95 eval-u-ated with-out af-fect-ing the rest of the
+ []
+
+
+
+[12]
+Underfull \hbox (badness 3547) in paragraph at lines 617--618
+\T1/cmr/m/n/10.95 COCO's 80 classes. \T1/cmr/m/it/10.95 Mit-i-ga-tion: \T1/cmr/m/n/10.95 Open-
+ []
+
+
+Underfull \hbox (badness 2418) in paragraph at lines 620--621
+\T1/cmr/m/n/10.95 cesses static im-ages. Tem-po-ral rea-son-ing
+ []
+
+
+Underfull \hbox (badness 10000) in paragraph at lines 630--631
+[]\T1/cmr/m/n/10.95 Integrate with robotic ma-nip-u-la-tion for
+ []
+
+
+
+
+Underfull \hbox (badness 1194) in paragraph at lines 650--651
+[]\T1/cmr/m/n/10.95 H. Liu et al., ``Vi-sual In-struc-tion Tun-ing,''
+ []
+
+
+
+[13]
+Underfull \hbox (badness 1412) in paragraph at lines 698--699
+[]\T1/cmr/m/n/10.95 J. Red-mon et al., ``You Only Look Once:
+ []
+
+
+Underfull \hbox (badness 2261) in paragraph at lines 707--708
+[]\T1/cmr/m/n/10.95 S. Ramírez, ``FastAPI: Mod-ern, Fast Web
+ []
+
+
+Underfull \hbox (badness 7291) in paragraph at lines 719--720
+[]\T1/cmr/m/n/10.95 L. Yang et al., ``Depth Any-thing V2,''
+ []
+
+
+
+
+
+[14] (./GeoAgent_RAG_Paper.aux)
  ***********
 LaTeX2e <2025-06-01> patch level 1
 L3 programming layer <2025-07-19>
  ***********
 Package rerunfilecheck Info: File `GeoAgent_RAG_Paper.out' has not changed.
-(rerunfilecheck)             Checksum: 05E9687F009A16FD0F4004B200654FE0;5813.
+(rerunfilecheck)             Checksum: B8899E8684CA59DD9007A68147FDF564;7075.
  ) 
 Here is how much of TeX's memory you used:
- 10766 strings out of 469797
- 162650 string characters out of 5481601
- 588535 words of memory out of 5000000
- 38910 multiletter control sequences out of 15000+600000
- 645671 words of font info for 87 fonts, out of 8000000 for 9000
+ 10923 strings out of 469797
+ 165790 string characters out of 5481601
+ 592293 words of memory out of 5000000
+ 38998 multiletter control sequences out of 15000+600000
+ 645371 words of font info for 84 fonts, out of 8000000 for 9000
  14 hyphenation exceptions out of 8191
- 75i,12n,79p,1397b,540s stack positions out of 10000i,1000n,20000p,200000b,200000s
- </Users/devshree/Library/TinyTeX/texmf-var/fonts/pk/ljfour/jknappen/ec/tcrm1095.600pk> </Users/devshree/Library/TinyTeX/texmf-var/fonts/pk/ljfour/jknappen/ec/ectt1095.600pk> </Users/devshree/Library/TinyTeX/texmf-var/fonts/pk/ljfour/jknappen/ec/ecrm0800.600pk> </Users/devshree/Library/TinyTeX/texmf-var/fonts/pk/ljfour/jknappen/ec/ecbx1200.600pk> </Users/devshree/Library/TinyTeX/texmf-var/fonts/pk/ljfour/jknappen/ec/ecti1095.600pk> </Users/devshree/Library/TinyTeX/texmf-var/fonts/pk/ljfour/jknappen/ec/ecbx1095.600pk> </Users/devshree/Library/TinyTeX/texmf-var/fonts/pk/ljfour/jknappen/ec/ecrm1095.600pk> </Users/devshree/Library/TinyTeX/texmf-var/fonts/pk/ljfour/jknappen/ec/ecbx1440.600pk> </Users/devshree/Library/TinyTeX/texmf-var/fonts/pk/ljfour/jknappen/ec/ectt1200.600pk> </Users/devshree/Library/TinyTeX/texmf-var/fonts/pk/ljfour/jknappen/ec/ecti1200.600pk> </Users/devshree/Library/TinyTeX/texmf-var/fonts/pk/ljfour/jknappen/ec/ecrm1200.600pk> </Users/devshree/Library/TinyTeX/texmf-var/fonts/pk/ljfour/jknappen/ec/ecbx1728.600pk></Users/devshree/Library/TinyTeX/texmf-dist/fonts/type1/public/amsfonts/cm/cmbx10.pfb></Users/devshree/Library/TinyTeX/texmf-dist/fonts/type1/public/amsfonts/cm/cmex10.pfb></Users/devshree/Library/TinyTeX/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi10.pfb></Users/devshree/Library/TinyTeX/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi8.pfb></Users/devshree/Library/TinyTeX/texmf-dist/fonts/type1/public/amsfonts/cm/cmr10.pfb></Users/devshree/Library/TinyTeX/texmf-dist/fonts/type1/public/amsfonts/cm/cmr8.pfb></Users/devshree/Library/TinyTeX/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy10.pfb></Users/devshree/Library/TinyTeX/texmf-dist/fonts/type1/public/amsfonts/cm/cmti10.pfb></Users/devshree/Library/TinyTeX/texmf-dist/fonts/type1/public/amsfonts/symbols/msbm10.pfb>
-Output written on GeoAgent_RAG_Paper.pdf (6 pages, 244103 bytes).
+ 75i,12n,79p,1673b,568s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ </Users/devshree/Library/TinyTeX/texmf-var/fonts/pk/ljfour/jknappen/ec/ecrm0600.600pk> </Users/devshree/Library/TinyTeX/texmf-var/fonts/pk/ljfour/jknappen/ec/tcrm1095.600pk> </Users/devshree/Library/TinyTeX/texmf-var/fonts/pk/ljfour/jknappen/ec/ecrm0800.600pk> </Users/devshree/Library/TinyTeX/texmf-var/fonts/pk/ljfour/jknappen/ec/ecbx1200.600pk> </Users/devshree/Library/TinyTeX/texmf-var/fonts/pk/ljfour/jknappen/ec/ectt1095.600pk> </Users/devshree/Library/TinyTeX/texmf-var/fonts/pk/ljfour/jknappen/ec/ecti1095.600pk> </Users/devshree/Library/TinyTeX/texmf-var/fonts/pk/ljfour/jknappen/ec/ecbx1095.600pk> </Users/devshree/Library/TinyTeX/texmf-var/fonts/pk/ljfour/jknappen/ec/ecrm1095.600pk> </Users/devshree/Library/TinyTeX/texmf-var/fonts/pk/ljfour/jknappen/ec/ecbx1440.600pk> </Users/devshree/Library/TinyTeX/texmf-var/fonts/pk/ljfour/jknappen/ec/ectt1200.600pk> </Users/devshree/Library/TinyTeX/texmf-var/fonts/pk/ljfour/jknappen/ec/ecti1200.600pk> </Users/devshree/Library/TinyTeX/texmf-var/fonts/pk/ljfour/jknappen/ec/ecrm1200.600pk> </Users/devshree/Library/TinyTeX/texmf-var/fonts/pk/ljfour/jknappen/ec/ecbx1728.600pk></Users/devshree/Library/TinyTeX/texmf-dist/fonts/type1/public/amsfonts/cm/cmbx10.pfb></Users/devshree/Library/TinyTeX/texmf-dist/fonts/type1/public/amsfonts/cm/cmex10.pfb></Users/devshree/Library/TinyTeX/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi10.pfb></Users/devshree/Library/TinyTeX/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi6.pfb></Users/devshree/Library/TinyTeX/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi8.pfb></Users/devshree/Library/TinyTeX/texmf-dist/fonts/type1/public/amsfonts/cm/cmr10.pfb></Users/devshree/Library/TinyTeX/texmf-dist/fonts/type1/public/amsfonts/cm/cmr8.pfb></Users/devshree/Library/TinyTeX/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy10.pfb></Users/devshree/Library/TinyTeX/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy8.pfb></Users/devshree/Library/TinyTeX/texmf-dist/fonts/type1/public/amsfonts/symbols/msbm10.pfb>
+Output written on GeoAgent_RAG_Paper.pdf (14 pages, 1709568 bytes).
 PDF statistics:
- 762 PDF objects out of 1000 (max. 8388607)
- 332 compressed objects within 4 object streams
- 92 named destinations out of 1000 (max. 500000)
- 289 words of extra memory for PDF output out of 10000 (max. 10000000)
+ 1007 PDF objects out of 1200 (max. 8388607)
+ 494 compressed objects within 5 object streams
+ 163 named destinations out of 1000 (max. 500000)
+ 356 words of extra memory for PDF output out of 10000 (max. 10000000)
 
