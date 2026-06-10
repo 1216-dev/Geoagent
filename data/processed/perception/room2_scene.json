@@ -1,0 +1,30 @@
+{
+  "source_image": "data/raw/images/room2.jpg",
+  "scene_id": "room2",
+  "image_size": [640, 433],
+  "depth_range": [0.5, 5.0],
+  "nodes": [
+    {"id": "room2_obj_00", "label": "Bed",           "position": [0.0,  0.0,  2.5], "confidence": 0.92},
+    {"id": "room2_obj_01", "label": "Lamp_Left",     "position": [-2.0, 0.5,  2.0], "confidence": 0.88},
+    {"id": "room2_obj_02", "label": "Lamp_Right",    "position": [2.0,  0.5,  2.0], "confidence": 0.88},
+    {"id": "room2_obj_03", "label": "Artwork",       "position": [0.0,  1.5,  3.5], "confidence": 0.85},
+    {"id": "room2_obj_04", "label": "Window",        "position": [2.8,  0.8,  3.0], "confidence": 0.90},
+    {"id": "room2_obj_05", "label": "Ottoman_Left",  "position": [-0.6,-1.0,  1.0], "confidence": 0.80},
+    {"id": "room2_obj_06", "label": "Ottoman_Right", "position": [0.6, -1.0,  1.0], "confidence": 0.80},
+    {"id": "room2_obj_07", "label": "SideTable_L",   "position": [-2.0, -0.2, 2.0], "confidence": 0.75},
+    {"id": "room2_obj_08", "label": "SideTable_R",   "position": [2.0, -0.2,  2.0], "confidence": 0.75},
+    {"id": "room2_obj_09", "label": "Curtains",      "position": [3.2,  0.2,  3.0], "confidence": 0.70}
+  ],
+  "edges": [
+    {"source": "Lamp_Left",    "target": "Bed",          "relation": "left_of",    "type": "lr"},
+    {"source": "Lamp_Right",   "target": "Bed",          "relation": "right_of",   "type": "lr"},
+    {"source": "Artwork",      "target": "Bed",          "relation": "above",      "type": "ab"},
+    {"source": "Window",       "target": "Lamp_Right",   "relation": "right_of",   "type": "lr"},
+    {"source": "Curtains",     "target": "Window",       "relation": "near",       "type": "near"},
+    {"source": "Ottoman_Left", "target": "Bed",          "relation": "in_front_of","type": "near"},
+    {"source": "Ottoman_Right","target": "Bed",          "relation": "in_front_of","type": "near"},
+    {"source": "SideTable_L",  "target": "Lamp_Left",    "relation": "below",      "type": "ab"},
+    {"source": "SideTable_R",  "target": "Lamp_Right",   "relation": "below",      "type": "ab"},
+    {"source": "Ottoman_Left", "target": "Ottoman_Right","relation": "left_of",    "type": "lr"}
+  ]
+}

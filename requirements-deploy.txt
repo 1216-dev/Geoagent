@@ -1,0 +1,19 @@
+# Lean requirements for cloud deployment (no heavy ML — YOLO/torch run locally)
+fastapi==0.115.0
+uvicorn[standard]==0.30.6
+pydantic==2.7.4
+python-multipart==0.0.9
+
+# Graph & data
+networkx==3.3
+numpy==1.26.4
+pyyaml==6.0.2
+
+# LLM / LangGraph (for query endpoint with real API key)
+openai==1.35.3
+langchain==0.2.6
+langchain-openai==0.1.14
+langgraph==0.1.19
+
+# Utils
+Pillow==10.3.0

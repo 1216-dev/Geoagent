@@ -1,0 +1,16 @@
+{
+  "total_scenes": 5,
+  "total_objects": 40,
+  "label_distribution": {
+    "chair": 15,
+    "table": 10,
+    "cabinet": 2,
+    "desk": 2,
+    "sofa": 2,
+    "lamp": 2,
+    "shelf": 3,
+    "plant": 2,
+    "door": 1,
+    "monitor": 1
+  }
+}

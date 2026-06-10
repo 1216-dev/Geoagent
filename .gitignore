@@ -1,5 +1,5 @@
-# Data
-data/
+# Data — exclude raw images, keep processed scene JSONs
+data/raw/
 # Python
 __pycache__/
 *.pyc

@@ -40,6 +40,12 @@ class QueryRequest(BaseModel):
     api_key: Optional[str] = None
 
 
+# ─── GET / (healthcheck) ─────────────────────────────────────────────────────
+@app.get("/")
+def healthcheck():
+    return {"status": "ok", "service": "GeoAgent-RAG Backend"}
+
+
 # ─── GET /scene ───────────────────────────────────────────────────────────────
 @app.get("/scene")
 def get_scene(scene: str = "room2"):
@@ -313,4 +319,5 @@ async def process_query(req: QueryRequest):
 
 
 if __name__ == "__main__":
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    port = int(os.environ.get("PORT", 8000))
+    uvicorn.run(app, host="0.0.0.0", port=port)
