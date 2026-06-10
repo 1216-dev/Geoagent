@@ -1,7 +1,9 @@
+const BACKEND = process.env.BACKEND_URL ?? "http://localhost:8000";
+
 export async function POST(req: Request) {
   try {
     const formData = await req.formData();
-    const response = await fetch("http://localhost:8000/upload", {
+    const response = await fetch(`${BACKEND}/upload`, {
       method: "POST",
       body: formData,
     });

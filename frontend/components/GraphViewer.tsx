@@ -3,7 +3,8 @@ import dynamic from 'next/dynamic';
 import React from 'react';
 
 // react-cytoscapejs uses browser APIs (window), must be dynamically imported with ssr: false
-const CytoscapeComponent = dynamic(() => import('react-cytoscapejs'), { ssr: false });
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const CytoscapeComponent = dynamic(() => import('react-cytoscapejs'), { ssr: false }) as any;
 
 export default function GraphViewer({ data }: any) {
   const elements = data?.graph_path?.flatMap(([src, tgt]: any) => [

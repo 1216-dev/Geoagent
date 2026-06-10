@@ -1,14 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  async rewrites() {
-    return [
-      {
-        source: "/api/:path*",
-        destination: "http://127.0.0.1:8000/:path*",
-      },
-    ];
-  },
+  // API routes proxy to BACKEND_URL at runtime — no rewrites needed.
+  // Set BACKEND_URL in Vercel Environment Variables for production.
 };
 
 export default nextConfig;

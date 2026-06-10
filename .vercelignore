@@ -1,0 +1,33 @@
+# Python backend — not deployed to Vercel
+app.py
+src/
+langgraph/
+scripts/
+experiments/
+notebooks/
+configs/
+data/
+requirements.txt
+*.py
+
+# Heavy model weights
+*.pt
+*.pth
+*.onnx
+
+# Paper & docs
+paper/
+GeoAgent_Demo_Transcript.md
+*.tex
+*.pdf
+*.log
+*.aux
+
+# Misc
+.git/
+.DS_Store
+*.html
+download_rooms.py
+test_demo.py
+README.md
+backend.log
