@@ -206,6 +206,8 @@ function SceneGraphCanvas({ nodes, edges, activeNodeId, onNodeClick, viewMode, f
       const idToIdx = new Map(nodes.map((n, i) => [n.id, i]));
       const labelToIdx = new Map(nodes.map((n, i) => [n.label, i]));
 
+      const drawnLabels: {x: number, y: number, w: number, h: number}[] = [];
+
       /* ── Edges ── */
       edges.forEach(e => {
         const sIdx = idToIdx.has(e.source) ? idToIdx.get(e.source) : labelToIdx.get(e.source);
@@ -275,16 +277,30 @@ function SceneGraphCanvas({ nodes, edges, activeNodeId, onNodeClick, viewMode, f
           const tw = ctx.measureText(labelText).width;
           const pad = 4;
           const rh = 12;
+          
+          const rect = { x: lx - tw/2 - pad, y: ly - rh/2, w: tw + pad*2, h: rh };
+          let overlap = false;
+          for (let i = 0; i < drawnLabels.length; i++) {
+            const dl = drawnLabels[i];
+            if (rect.x < dl.x + dl.w && rect.x + rect.w > dl.x &&
+                rect.y < dl.y + dl.h && rect.y + rect.h > dl.y) {
+              overlap = true;
+              break;
+            }
+          }
 
-          ctx.fillStyle = col + 'bb';
-          ctx.beginPath();
-          ctx.roundRect(lx - tw/2 - pad, ly - rh/2, tw + pad*2, rh, 3);
-          ctx.fill();
+          if (!overlap) {
+            drawnLabels.push(rect);
+            ctx.fillStyle = col + 'bb';
+            ctx.beginPath();
+            ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 3);
+            ctx.fill();
 
-          ctx.fillStyle = "#fff";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(labelText, lx, ly);
+            ctx.fillStyle = "#fff";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(labelText, lx, ly);
+          }
           ctx.restore();
         }
       });

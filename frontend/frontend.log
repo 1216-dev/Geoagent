@@ -4,7 +4,11 @@
 
 ▲ Next.js 16.2.4 (Turbopack)
 - Local:         http://localhost:3000
-- Network:       http://172.24.19.235:3000
-✓ Ready in 500ms
+- Network:       http://192.168.1.107:3000
+✓ Ready in 514ms
 
-[?25h
+ GET / 200 in 404ms (next.js: 246ms, application-code: 158ms)
+ POST /api/upload 500 in 17.1s (next.js: 93ms, application-code: 17.0s)
+ POST /api/upload 200 in 2.3s (next.js: 12ms, application-code: 2.3s)
+ POST /api/query 200 in 947ms (next.js: 126ms, application-code: 822ms)
+ POST /api/query 200 in 825ms (next.js: 5ms, application-code: 820ms)

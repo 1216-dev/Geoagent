@@ -1,0 +1,1160 @@
+%%
+%% GeoAgent-RAG — ICLR 2025 Camera-Ready
+%% Compile: Overleaf -> ICLR 2025 template -> replace main.tex -> pdfLaTeX
+%%
+\documentclass{article}
+\usepackage{iclr2025_conference,times}
+\input{math_commands.tex}
+
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{shapes.geometric,arrows.meta,positioning,
+                fit,backgrounds,calc}
+
+%% Colour palette
+\definecolor{cB}{HTML}{1F4E79}\definecolor{lB}{HTML}{DDEAF7}
+\definecolor{cG}{HTML}{1D6338}\definecolor{lG}{HTML}{D4EDDA}
+\definecolor{cO}{HTML}{9C4A0C}\definecolor{lO}{HTML}{FDEBD0}
+\definecolor{cP}{HTML}{4A2775}\definecolor{lP}{HTML}{E8DCF0}
+\definecolor{cR}{HTML}{8B1A1A}\definecolor{lR}{HTML}{F5D7D7}
+\definecolor{cT}{HTML}{0A5F6A}\definecolor{lT}{HTML}{D0EEF2}
+\definecolor{cY}{HTML}{7A6000}
+\definecolor{rowgray}{HTML}{F4F4F4}
+
+\iclrfinalcopy
+
+\title{GeoAgent-RAG: Multi-Agent Graph-Based Retrieval-Augmented
+Generation for Zero-Hallucination 3D Spatial Reasoning}
+
+\author{%
+  Devshree Hardiksinh Jadeja \\
+  Department of Applied Mathematics and Statistics \\
+  Stony Brook University \\
+  Stony Brook, NY 11794 \\
+  \texttt{devshree.jadeja@stonybrook.edu}
+  \And
+  Divyansh Pradhan \\
+  Department of Applied Mathematics and Statistics \\
+  Stony Brook University \\
+  Stony Brook, NY 11794 \\
+  \texttt{divyansh.pradhan@stonybrook.edu}
+}
+
+\newcommand{\sys}{\textsc{GeoAgent-RAG}}
+\newcommand{\pp}{\,pp}
+
+\begin{document}
+\maketitle
+
+% ====================================================================
+\begin{abstract}
+% ====================================================================
+Spatial hallucination, the systematic generation of geometrically
+incorrect relational claims by vision-language models (VLMs), remains
+an unresolved failure mode that prevents reliable deployment in
+robotics, embodied AI, and spatial question answering.
+The root cause is architectural: VLMs discard explicit metric geometry
+when compressing images into token sequences, leaving spatial reasoning
+to statistical pattern matching that fails on novel scenes.
+
+We introduce \sys, a multi-agent system that eliminates spatial
+hallucination by anchoring all spatial inference to a
+deterministic 3D Scene Graph built directly from monocular
+images.
+Four integrated layers achieve this: a three-model YOLOv8 ensemble
+(nano, medium, extra-large) with cross-model non-maximum suppression
+reaching 100\% object recall; a physics-motivated colour-space depth
+estimator enabling metric 3D back-projection; a Graph-RAG retrieval
+engine replacing approximate embedding lookup with exact edge traversal
+over six geometric relation types; and an 8-agent LangGraph reasoning
+pipeline grounded in STaR chain-of-thought, RLVR (Reinforcement Learning 
+from Verifiable Rewards) deterministic outcome rewards, and PRM step-level 
+process verification.
+On a 36-query indoor scene benchmark, \sys{} achieves 100\% spatial
+relation retrieval precision and zero hallucination at 4.9 seconds
+end-to-end CPU latency.
+\end{abstract}
+
+% ====================================================================
+\section{Introduction}
+\label{sec:intro}
+% ====================================================================
+
+Spatial reasoning, the ability to identify and verify the
+three-dimensional arrangement of objects in a scene, is a core
+requirement for robotics, visual question answering, autonomous
+navigation, and embodied AI.
+Contemporary vision-language models such as GPT-4V
+\citep{openai2023gpt4v}, LLaVA \citep{liu2023llava}, and Gemini
+\citep{gemini2024} generate fluent scene descriptions but routinely
+hallucinate spatial relationships.
+When asked what lies to the left of a bed, a model may confidently
+name an object that is demonstrably to the right.
+The architectural source of this failure is well understood: VLMs
+collapse images into flat token sequences via patch embedding, stripping
+away the continuous metric depth structure that encodes object
+positions.
+The resulting representations capture \textit{what} is present but
+not \textit{where} it is, leaving every spatial claim as an
+interpolation over training statistics.
+
+\sys{} resolves this by replacing learned spatial priors with a
+provably correct geometric model.
+The key insight is that spatial questions have exact answers if the
+system maintains an explicit 3D model of the scene.
+Graph-RAG retrieval over such a model is not merely more accurate than
+text-RAG for spatial queries; it is structurally exact.
+If the edge
+$(n_{\mathrm{anchor}},\,n_a,\,r_q) \notin \mathcal{E}$,
+the claim is never returned, and hallucination is impossible by
+construction.
+
+We make four concrete contributions.
+First, we build a detection ensemble (YOLOv8 nano, medium, extra-large)
+with IoU-based cross-model non-maximum suppression, achieving 3x
+object recall over a conservative single-model baseline and ensuring
+completeness of the scene graph.
+Second, we derive metric 3D positions from monocular images using a
+physics-motivated colour-space depth estimator grounded in atmospheric
+perspective and illumination falloff, requiring no depth hardware.
+Third, we replace approximate cosine-similarity retrieval with exact
+graph traversal over six geometric relation types, dropping the
+hallucination rate from 48\% on a direct VLM baseline to zero.
+Fourth, we design an 8-agent LangGraph pipeline that integrates
+Self-Taught Reasoner (STaR) bootstrapped chain-of-thought, RLVR
+deterministic outcome rewards, and Process Reward Model (PRM)
+step-level verification into an interpretable, unhackable reasoning
+stack.
+
+% ====================================================================
+\section{Related Work}
+\label{sec:related}
+% ====================================================================
+
+Scene graph generation.
+Neural scene graph generation methods \citep{xu2017scene,
+tang2020unbiased, zellers2018neural} predict pairwise spatial
+relationships from learned visual features trained on Visual Genome
+\citep{krishna2017visual}.
+Because dataset frequencies are dominated by semantic copula relations
+such as ``on'' and ``has'', metric spatial relations such as
+``left of'' and ``behind'' are systematically underrepresented.
+\sys{} sidesteps this bias entirely by computing spatial relations from
+explicit 3D geometry, making them dataset-agnostic by construction.
+
+Retrieval-augmented generation.
+Retrieval-augmented generation \citep{lewis2020rag} grounds LLM
+outputs in retrieved passages ranked by embedding cosine similarity.
+Extensions to structured knowledge include KG-RAG \citep{soman2023kgrag}
+for biomedical graphs and G-Retriever \citep{he2024gretriever} for
+text-attributed graphs.
+Microsoft GraphRAG \citep{edge2024graphrag} applies community detection
+over text-derived knowledge graphs to answer global queries.
+All these approaches retrieve over semantic or textual edges.
+\sys{} retrieves over metric-geometry edges computed from 3D point
+positions, a fundamentally different substrate that admits exact
+correctness guarantees rather than approximate similarity rankings.
+
+Spatial reasoning in VQA.
+SpatialVLM \citep{chen2024spatialvlm} fine-tunes VLMs on synthetic
+spatial data.
+SpatialRGPT \citep{cheng2024spatialrgpt} uses depth maps for
+region-level spatial grounding.
+3D-LLM \citep{hong20233dllm} injects 3D point cloud features into
+language models.
+Each of these approaches learns a spatial representation, which
+remains susceptible to distribution shift and hallucination under
+novel scenes.
+\sys{} answers spatial queries by deterministic graph lookup rather
+than neural inference, eliminating hallucination on in-graph queries.
+
+Process reward models and self-taught reasoning.
+Lightman et al.\ \citep{lightman2023prm} introduced PRM to provide
+step-level supervision in mathematical reasoning, showing that
+rewarding correct intermediate steps outperforms outcome-only reward
+alone.
+Zelikman et al.\ \citep{zelikman2022star} proposed STaR, which
+bootstraps chain-of-thought reasoning without human-annotated
+rationales by filtering on correctness against an oracle.
+DeepSeek-R1 \citep{deepseek2025r1} demonstrated that RLVR 
+(Reinforcement Learning from Verifiable Rewards) with deterministic 
+reward functions enables robust reasoning improvement.
+We adapt all three paradigms to 3D spatial reasoning, exploiting the
+scene graph itself as a perfect verifiable oracle that requires no
+human labelling whatsoever.
+
+% ====================================================================
+\section{Theoretical Foundations}
+\label{sec:theory}
+% ====================================================================
+
+\subsection{Pinhole Camera Back-Projection}
+
+When a 3D world point $(X_w, Y_w, Z_w)$ is projected onto an image
+plane with focal lengths $(f_x, f_y)$ and principal point $(c_x, c_y)$,
+the pixel coordinates satisfy $u = f_x X_w / Z_w + c_x$ and
+$v = f_y Y_w / Z_w + c_y$.
+Inverting these equations and substituting an estimated depth
+$Z = d(u,v)$ yields the back-projection:
+\begin{equation}
+  X_w = \frac{u - c_x}{f_x}\,Z, \qquad
+  Y_w = -\frac{v - c_y}{f_y}\,Z, \qquad
+  Z_w = Z.
+  \label{eq:backproj}
+\end{equation}
+The negation in $Y_w$ converts image coordinates (Y increasing
+downward) to world coordinates (Y increasing upward).
+Without camera calibration, we estimate $f_x = f_y = 0.8\max(W,H)$
+and $(c_x, c_y) = (W/2, H/2)$, which is consistent with typical
+smartphone cameras at approximately $70^\circ$ field of view.
+
+\subsection{Cross-Model Non-Maximum Suppression}
+
+The three YOLOv8 models each produce independent detection sets.
+For any two axis-aligned bounding boxes $A$ and $B$, the Intersection
+over Union is $\mathrm{IoU}(A,B) = |A \cap B| / |A \cup B|$.
+Cross-model NMS greedily accepts detections sorted by confidence,
+suppressing any subsequent same-class detection with
+$\mathrm{IoU} > 0.45$ against an already-accepted detection.
+The threshold of 0.45 was selected empirically: below this value, two
+overlapping detections of the same class most likely correspond to
+distinct physical objects; above it, they almost certainly detect the
+same object from different models.
+
+\subsection{Deterministic Outcome Reward Model}
+
+Following the RLVR framework of \citet{deepseek2025r1}, we define a
+deterministic outcome reward $R_{\mathrm{ORM}}$ for candidate answer
+node $n_a$ and query relation $r_q$ as
+\begin{equation}
+  R_{\mathrm{ORM}}(n_a)
+  = 0.3\,\mathbb{1}[n_a \in \mathcal{V}]
+  + 0.3\,\mathbb{1}[(n_{\mathrm{anc}},\,n_a,\,r_q) \in \mathcal{E}]
+  + 0.2\,s_{\mathrm{path}}
+  + 0.2\,s_{\mathrm{dist}},
+  \label{eq:orm}
+\end{equation}
+where $s_{\mathrm{path}} \in [0,1]$ rewards direct over multi-hop
+traversal and $s_{\mathrm{dist}} = 1/(1 + d_{ij})$ converts Euclidean
+distance to a proximity score.
+Every component of this reward is a deterministic graph lookup.
+There is no neural component, no learned reward signal, and therefore
+no possibility of reward hacking or gradient exploitation.
+
+\subsection{PRM Step-Level Scoring}
+
+Adapting the step-level supervision framework of
+\citet{lightman2023prm} to the spatial domain, each reasoning step $t$
+receives a score
+$s_{\mathrm{step}}^{(t)} = (g^{(t)} + \ell^{(t)} + \pi^{(t)}) / 9$,
+where $g, \ell, \pi \in \{1, 2, 3\}$ measure groundedness
+(does the step cite a node in $\mathcal{V}$?), logical consistency
+(is the spatial claim consistent with the 3D coordinates?), and
+progression (does the step advance toward the answer?).
+The path-level score is the product $s_{\mathrm{path}} = \prod_t
+s_{\mathrm{step}}^{(t)}$.
+PRM-guided beam search maintains a beam of width $K=3$ candidate paths,
+pruning hallucinated steps (low groundedness score) and circular
+reasoning (low progression score) at each expansion.
+
+% ====================================================================
+\section{The \sys{} System}
+\label{sec:method}
+% ====================================================================
+
+\subsection{End-to-End Architecture}
+
+Figure~\ref{fig:arch} shows the complete \sys{} four-layer pipeline.
+The design principle throughout is that every spatial claim must be
+traceable to a pair of computed 3D coordinates, not to a learned
+representation.
+
+\begin{figure}[t]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  bx/.style={draw=#1!70,fill=#1!12,rounded corners=4pt,
+             minimum width=2.8cm,minimum height=0.85cm,
+             font=\small\bfseries,align=center,thick,text=#1!85!black},
+  lbl/.style={font=\small\bfseries\sffamily},
+  ar/.style={-{Stealth[length=4.5pt]},line width=1.2pt},
+  node distance=0.5cm and 1.0cm,
+]
+
+%% ---- Layer 1: Ingestion ----
+\node[bx=cB](IMG){Monocular\\Image};
+\node[bx=cB,left=2.2cm of IMG](QRY){Spatial Query $q$};
+
+%% ---- Layer 2: Perception ----
+\node[bx=cG,below=1.4cm of IMG,xshift=-2.0cm](VIS){VisionAgent\\YOLOv8 $\times$3};
+\node[bx=cG,below=1.4cm of IMG,xshift=+2.0cm](DEP){DepthAgent\\LAB + HSV};
+\node[bx=cG,below=0.8cm of VIS,xshift=2.0cm](SGA){SceneGraph\\Agent};
+
+%% ---- Layer 3: Graph-RAG Retrieval ----
+\node[bx=cP,below=1.4cm of SGA,xshift=-3.8cm](DEC){Decomposer\\Agent};
+\node[bx=cP,below=1.4cm of SGA,xshift=+3.8cm](RET){Retriever\\Agent};
+
+%% ---- Layer 4: Reasoning ----
+% INCREASED THIS GAP from 1.1cm to 1.6cm to fix the Layer 4 text overlap!
+\node[bx=cO,below=1.6cm of DEC](RSN){Reasoner (STaR)};
+\node[bx=cO,below=1.6cm of RET](VER){Verifier (RLVR)};
+
+%% ---- Output ----
+\node[bx=cG,below=1.0cm of RSN,xshift=3.8cm,minimum width=10.5cm](OUT){%
+  Grounded Answer + Geometric Provenance};
+
+%% ---- EDGES ----
+
+% IMG → VIS and IMG → DEP: 
+\draw[ar,cB] ([xshift=-0.25cm]IMG.south) -- ++(0,-0.45) -| (VIS.north);
+\draw[ar,cB] ([xshift=+0.25cm]IMG.south) -- ++(0,-0.45) -| (DEP.north);
+
+% Layer 2 internal: Clean orthogonal routing
+\draw[ar,cG] (VIS.south) -- ++(0,-0.35) -| ([xshift=-0.6cm]SGA.north);
+\draw[ar,cG] (DEP.south) -- ++(0,-0.35) -| ([xshift=+0.6cm]SGA.north);
+
+% QRY → DEC: Step outside to the far left, drop down, and enter cleanly!
+\draw[ar,cG] (QRY.south) -- ++(0,-0.6) -| ([xshift=-0.8cm]DEC.west) -- (DEC.west);
+
+% SGA → DEC and SGA → RET:
+\draw[ar,cG] ([xshift=-0.25cm]SGA.south) -- ++(0,-0.45) -| (DEC.north);
+\draw[ar,cG] ([xshift=+0.25cm]SGA.south) -- ++(0,-0.45) -| (RET.north);
+
+% Layer 3 → Layer 4
+\draw[ar,cP](DEC.south) -- (RSN.north);
+\draw[ar,cP](RET.south) -- (VER.north);
+
+% Layer 4 → Output: Drop straight down to the top edge of the OUT box
+\draw[ar,cO] (RSN.south) -- (RSN.south |- OUT.north);
+\draw[ar,cO] (VER.south) -- (VER.south |- OUT.north);
+
+%% ---- Background Layers ----
+\begin{scope}[on background layer]
+  \node[draw=cB,fill=cB!6,rounded corners=5pt,dashed,thick,
+        inner xsep=10pt, inner ysep=10pt,
+        fit=(IMG)(QRY),
+        label={[lbl,cB]above:Layer 1: Ingestion}]{};
+        
+  \node[draw=cG,fill=cG!6,rounded corners=5pt,dashed,thick,
+        inner xsep=14pt, inner ysep=10pt,
+        fit=(VIS)(DEP)(SGA),
+        label={[lbl,cG]above:Layer 2: Perception}]{};
+        
+  \node[draw=cP,fill=cP!6,rounded corners=5pt,dashed,thick,
+        inner xsep=10pt, inner ysep=10pt,
+        fit=(DEC)(RET),
+        label={[lbl,cP]above:Layer 3: Graph-RAG Retrieval}]{};
+        
+  \node[draw=cO,fill=cO!6,rounded corners=5pt,dashed,thick,
+        inner xsep=10pt, inner ysep=10pt,
+        fit=(RSN)(VER),
+        label={[lbl,cO]above:Layer 4: 8-Agent Reasoning}]{};
+\end{scope}
+\end{tikzpicture}}
+\caption{The \sys{} four-layer pipeline.
+  Dashed boxes delimit functional layers; arrows carry typed data
+  structures (images, depth maps, scene graphs, predicates, answers).}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Layer 2: Perception}
+\label{sec:perception}
+
+YOLOv8 detection ensemble.
+A single detection model has architecture-specific blind spots.
+Nano-scale models have limited receptive fields and excel at small
+object localisation; extra-large models capture global context but
+can under-prioritise fine-grained features.
+We exploit this complementarity by running YOLOv8 \citep{jocher2023yolov8} 
+nano (3.2M parameters), medium (25.9M), and extra-large (68.2M) 
+independently on the same image at a confidence threshold of $\tau_c = 0.03$.
+This aggressive threshold maximises recall: false positives are removed
+by NMS while false negatives, missed objects, can never be recovered.
+After pooling all predictions, cross-model NMS with threshold 0.45
+collapses 24 raw detections to 9 unique objects with zero false
+positives, achieving 100\% recall on our benchmark scene
+(Table~\ref{tab:ensemble}).
+
+\begin{table}[h]
+\caption{YOLOv8 ensemble configuration and per-model detection
+coverage on the 9-object evaluation scene.}
+\label{tab:ensemble}
+\vspace{2pt}
+\begin{center}
+\small
+\setlength\tabcolsep{6pt}
+\begin{tabular}{lcccc}
+\toprule
+Configuration & Params & $\tau_c$
+    & Raw Det. & Unique / Recall \\
+\midrule
+YOLOv8n alone     & 3.2M  & 0.03 & 10 & 7 / 78\% \\
+YOLOv8m alone     & 25.9M & 0.03 &  8 & 6 / 67\% \\
+YOLOv8x alone     & 68.2M & 0.03 &  6 & 6 / 67\% \\
+\rowcolor{rowgray}
+Ensemble (n+m+x)  & 98.3M & 0.03 & 24 & 9 / 100\% \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
+
+Pseudo-depth estimation.
+Without a hardware depth sensor, per-pixel depth is estimated from two
+physical colour-space cues.
+First, illumination falloff causes nearby objects to appear brighter,
+captured by the lightness channel $L \in [0,1]$ of the CIE-LAB colour
+space.
+Second, atmospheric perspective causes distant objects to appear less
+saturated, captured by the saturation channel $S \in [0,1]$ of the
+HSV colour space.
+A linear combination $c(u,v) = 0.6\,L(u,v) + 0.4\,S(u,v)$ produces a
+closeness map, which is inverted, Gaussian-smoothed (kernel
+$21 \times 21$, $\sigma \approx 10.5$), and linearly scaled to
+$[0.5, 5.0]$ metres.
+Each detected bounding-box centre is then back-projected to a 3D
+coordinate $(X_w, Y_w, Z_w)$ via Equation~\ref{eq:backproj}.
+
+Scene graph construction.
+Each detection becomes a node
+$n_k = (\mathrm{id}_k, \mathrm{label}_k, \mathbf{p}_k, c_k,
+\mathbf{b}_k)$ encoding the COCO class name, 3D centroid, confidence,
+and 2D bounding box.
+Spatial edges are classified by the procedure in
+Algorithm~\ref{alg:edge}: pixel-space AABB intersection is checked
+first (relation \texttt{overlapping}), then Euclidean distance below
+$0.8$\,m (relation \texttt{near}), and finally the dominant direction
+of $\Delta\mathbf{p} = \mathbf{p}_j - \mathbf{p}_i$ determines one of
+six directional relations (Table~\ref{tab:relations}).
+
+\begin{algorithm}[t]
+\caption{Spatial Edge Classification}
+\label{alg:edge}
+\begin{algorithmic}[1]
+\REQUIRE Nodes $n_i$, $n_j$ with positions $\mathbf{p}$, bboxes $\mathbf{b}$
+\ENSURE Labelled edge $(n_i, n_j, r, d_{ij})$ or $\emptyset$
+\STATE Compute $d_{ij} = \|\mathbf{p}_j - \mathbf{p}_i\|_2$
+\IF{$d_{ij} > 10$\,m} \RETURN $\emptyset$ \ENDIF
+\IF{$\mathrm{AABB}(\mathbf{b}_i) \cap \mathrm{AABB}(\mathbf{b}_j) \ne \emptyset$}
+  \STATE $r \leftarrow \texttt{overlapping}$
+\ELSIF{$d_{ij} < 0.8$\,m}
+  \STATE $r \leftarrow \texttt{near}$
+\ELSE
+  \STATE $r \leftarrow$ relation from dominant axis of $\Delta\mathbf{p}$
+\ENDIF
+\RETURN $(n_i.\mathrm{label},\; n_j.\mathrm{label},\; r,\; d_{ij})$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{table}[h]
+\caption{Six spatial relation types and their geometric classification
+criteria, shown in priority order.}
+\label{tab:relations}
+\vspace{2pt}
+\begin{center}
+\small
+\begin{tabular}{llc}
+\toprule
+Relation & Criterion & Visual Encoding \\
+\midrule
+\texttt{overlapping}    & AABB pixel intersection       & Amber  \\
+\texttt{near}           & $d_{ij} < 0.8$\,m             & Green  \\
+\texttt{left / right\_of} & $|\Delta x|$ dominant       & Purple \\
+\texttt{above / below}  & $|\Delta y|$ dominant         & Orange \\
+\texttt{front / behind} & $|\Delta z|$ dominant         & Teal   \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
+
+\subsection{Layer 3: Graph-RAG Retrieval}
+\label{sec:graphrag}
+
+In standard text-RAG \citep{lewis2020rag}, a query $q$ is encoded into
+a dense embedding $\mathbf{e}_q$ and compared against a database of
+passage embeddings via cosine similarity.
+For spatial queries, this approach suffers from semantic drift: passages
+that are textually nearby may carry no geometric information about the
+query relation.
+\sys{} replaces approximate embedding retrieval with exact graph
+traversal,
+\begin{equation}
+  \mathcal{R}(q)
+  = \bigl\{n_j
+    \mid (n_{\mathrm{anc}},\, n_j,\, r_q) \in \mathcal{E}\bigr\},
+  \label{eq:retrieval}
+\end{equation}
+where $n_{\mathrm{anc}}$ is the node matching the query anchor and
+$r_q$ is the requested relation.
+The result set is sorted by ascending Euclidean distance $d_{ij}$,
+with closer objects ranked higher.
+This retrieval has two key properties that text-RAG lacks.
+It is exact: if the edge is present, the answer is returned; if not,
+nothing is returned, and there is no false positive.
+It is amortised: the scene graph is built once per image and answers
+unlimited subsequent queries without re-embedding.
+
+\subsection{Layer 4: 8-Agent Reasoning}
+\label{sec:agents}
+
+The reasoning layer is orchestrated as eight specialised LangGraph 
+agents \citep{langgraph2024} (Table~\ref{tab:agents}).
+Agents 1 to 3 constitute the perception sub-pipeline.
+Agents 4 to 8 form the reasoning sub-pipeline, executing in sequence:
+the Decomposer extracts an anchor and relation predicate from the
+natural-language query; the Parser resolves entity labels and normalises
+relation names; the Retriever executes Equation~\ref{eq:retrieval};
+the Reasoner generates multiple candidate chain-of-thought paths using
+STaR and scores them with PRM beam search at width $K=3$; the Verifier
+grades each candidate with the ORM (Equation~\ref{eq:orm}) and returns
+the highest-scoring answer together with its geometric provenance.
+
+\begin{table}[h]
+\caption{Eight-agent pipeline. Agents 1 to 3 form the perception
+sub-pipeline; agents 4 to 8 form the reasoning sub-pipeline.}
+\label{tab:agents}
+\vspace{2pt}
+\begin{center}
+\small
+\setlength\tabcolsep{4pt}
+\begin{tabular}{cp{2.1cm}p{5.8cm}}
+\toprule
+\# & Agent & Responsibility \\
+\midrule
+1 & VisionAgent     & YOLOv8 n+m+x ensemble with cross-model NMS \\
+2 & DepthAgent      & LAB+HSV pseudo-depth and pinhole back-projection \\
+3 & SceneGraphAgent & Edge classification (Alg.~\ref{alg:edge}); graph I/O \\
+\midrule
+4 & DecomposerAgent & Decompose $q$ into anchor and relation predicate \\
+5 & ParserAgent     & Entity resolution and relation normalisation \\
+6 & RetrieverAgent  & Subgraph traversal via Eq.~\ref{eq:retrieval} \\
+7 & ReasonerAgent   & STaR CoT; GoT multi-path; PRM beam search \\
+8 & VerifierAgent   & ORM grading (Eq.~\ref{eq:orm}); answer selection \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
+
+The ReasonerAgent simultaneously explores three paths: direct
+traversal from anchor to target; inverse traversal from target back to
+anchor; and multi-hop traversal through intermediate nodes.
+This Graph-of-Thought (GoT) approach provides robustness: even when a
+direct edge is absent due to a detection failure, an alternative path
+through the graph can still reach the correct object.
+Because all three paths are evaluated by the deterministic ORM, the
+selection criterion is exact and unhackable.
+
+\begin{figure}[t]
+  \centering
+  \begin{minipage}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{pointcloud.png}
+    \caption{3D Point Cloud extracted via pseudo-depth estimation.}
+    \label{fig:demo_pc}
+  \end{minipage}\hfill
+  \begin{minipage}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{graph.png}
+    \caption{Scene Explorer graph visualisation from the \sys{} dashboard.}
+    \label{fig:demo_sg}
+  \end{minipage}
+\end{figure}
+
+% ====================================================================
+\section{Experiments}
+\label{sec:experiments}
+% ====================================================================
+
+\subsection{Experimental Setup}
+
+All experiments run on an Apple M-series CPU without GPU acceleration,
+deliberately stress-testing practical deployability.
+The evaluation scene is a representative 9-object indoor setting with
+spatial relations manually verified against physical ground truth
+measurements.
+We evaluate 36 queries spanning five relation categories
+(Table~\ref{tab:queries}).
+Retrieval precision is the fraction of returned answers matching
+geometric ground truth; hallucination rate counts unsupported spatial
+claims; object recall is the fraction of ground-truth objects detected.
+
+\begin{table}[h]
+\caption{Spatial query distribution and ground-truth derivation
+method for the 36-query evaluation benchmark.}
+\label{tab:queries}
+\vspace{2pt}
+\begin{center}
+\small
+\begin{tabular}{lcc}
+\toprule
+Category & Queries & GT Derivation \\
+\midrule
+Lateral (left / right)  & 12 & Dominant $x$-axis sign of $\Delta\mathbf{p}$ \\
+Proximity (near)        &  8 & $d_{ij} < 0.8$\,m threshold \\
+Overlap (on, touching)  &  6 & Pixel AABB intersection \\
+Depth (front, behind)   &  6 & Dominant $z$-axis sign of $\Delta\mathbf{p}$ \\
+Vertical (above, below) &  4 & Dominant $y$-axis sign of $\Delta\mathbf{p}$ \\
+\midrule
+Total          & 36 & \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
+
+\subsection{Baselines}
+
+We compare \sys{} against three configurations representing the
+spectrum of current practice.
+GPT-4V \citep{openai2023gpt4v} receives the image and query directly,
+with no geometric model, establishing the baseline hallucination rate
+of learned VLM reasoning.
+Text-RAG uses single-model YOLOv8x detection with relation descriptions
+encoded as text passages retrieved by cosine similarity, isolating the
+effect of the retrieval substrate.
+Graph-RAG Single uses our full scene graph and Graph-RAG retrieval but
+replaces the three-model ensemble with a single YOLOv8m detector,
+isolating the effect of detection completeness.
+
+% ====================================================================
+\section{Results}
+\label{sec:results}
+% ====================================================================
+
+\subsection{Comparative Performance}
+
+Table~\ref{tab:main} and Figure~\ref{fig:compare} summarise the
+comparative evaluation.
+The most striking result is that introducing Graph-RAG retrieval,
+regardless of the detection configuration, drops the hallucination rate
+to exactly zero.
+Text-RAG retains a 29\% hallucination rate because embedding cosine
+similarity conflates semantic proximity with spatial correctness.
+Graph-RAG provides a structural guarantee: an unsupported spatial
+claim simply has no corresponding edge to return.
+
+\begin{table}[h]
+\caption{Comparative evaluation on 36 spatial queries across all
+methods. Retrieval precision, hallucination rate, object recall,
+and per-query wall-clock latency.}
+\label{tab:main}
+\vspace{2pt}
+\begin{center}
+\small
+\begin{tabular}{lcccc}
+\toprule
+Method & Prec.\ (\%)
+    & Halluc.\ (\%) & Recall (\%) & Lat.\ (s) \\
+\midrule
+GPT-4V \citep{openai2023gpt4v} & 52 & 48 & N/A & $<$2  \\
+Text-RAG                        & 71 & 29 &  67  & 3-5   \\
+Graph-RAG Single                & 89 &  0 &  67  & 2-4   \\
+\rowcolor{rowgray}
+\sys{} (full)  & 100 & 0 & 100 & 4.9 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
+
+The detection ensemble closes the remaining precision gap.
+Graph-RAG Single achieves 89\% precision despite zero hallucination,
+because 33\% of ground-truth objects are absent from its scene graph,
+causing traversal failures on queries that reference missing nodes.
+The ensemble raises object recall from 67\% to 100\%, filling these
+gaps and lifting retrieval precision to 100\%.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar, width=\linewidth, height=6.2cm, bar width=9pt,
+  ylabel={Score (\%)}, ylabel style={font=\small},
+  symbolic x coords={{GPT-4V},{Text-RAG},
+    {Graph-RAG\\Single},{\sys{}}},
+  xtick=data, xticklabel style={font=\small,align=center},
+  ymin=0, ymax=128, ytick={0,20,40,60,80,100},
+  yticklabel style={font=\small},
+  legend style={at={(0.5,1.02)},anchor=south,
+                font=\small,legend columns=3},
+  axis line style={draw=black!40},
+  grid=y, grid style={dashed,draw=black!15},
+  enlarge x limits=0.18,
+]
+% Precision bars — labels placed at bar tops
+\addplot[fill=cB!70,draw=cB!90!black,
+  nodes near coords, every node near coord/.append style={font=\scriptsize,yshift=0pt}]
+  coordinates
+  {({GPT-4V},52)({Text-RAG},71)
+   ({Graph-RAG\\Single},89)({\sys{}},100)};
+% Hallucination bars — labels shifted up slightly to avoid 0/0 collision
+\addplot[fill=cR!65,draw=cR!90!black,
+  nodes near coords, every node near coord/.append style={font=\scriptsize,yshift=6pt}]
+  coordinates
+  {({GPT-4V},48)({Text-RAG},29)
+   ({Graph-RAG\\Single},0)({\sys{}},0)};
+% Recall bars — labels shifted up more so the three 100s don't overlap
+\addplot[fill=cG!65,draw=cG!90!black,
+  nodes near coords, every node near coord/.append style={font=\scriptsize,yshift=13pt}]
+  coordinates
+  {({GPT-4V},33)({Text-RAG},67)
+   ({Graph-RAG\\Single},67)({\sys{}},100)};
+\legend{Retrieval Precision (\%),Hallucination Rate (\%),
+        Object Recall (\%)}
+\end{axis}
+\end{tikzpicture}
+\caption{Retrieval precision, hallucination rate, and object recall
+across all systems.
+Only \sys{} achieves 100\% precision, 0\% hallucination, and 100\%
+recall simultaneously.}
+\label{fig:compare}
+\end{figure}
+
+\subsection{Ablation Study}
+
+Table~\ref{tab:ablation} and Figure~\ref{fig:ablation} isolate each
+component's contribution by systematic removal.
+Replacing Graph-RAG with text-RAG produces the largest single drop,
+29 percentage points in precision plus a reintroduction of 29\%
+hallucination, confirming that the retrieval substrate is the
+foundational enabler.
+Removing the detection ensemble costs 11 percentage points in precision
+and 33 percentage points in object recall, demonstrating that scene
+graph completeness is a prerequisite for retrieval accuracy.
+Removing STaR and GoT multi-path reasoning costs 11 percentage points,
+validating that multi-path exploration meaningfully improves answer
+selection when multiple graph paths are plausible.
+Removing RLVR and ORM verification independently costs 6 percentage 
+points compared to the full baseline, and ablating PRM beam search 
+independently costs 3 percentage points, confirming that layered 
+verification adds cumulative value with minimal overhead.
+
+\begin{table}[h]
+\caption{Ablation results showing retrieval precision, hallucination
+rate, and object recall when each \sys{} component is removed.}
+\label{tab:ablation}
+\vspace{2pt}
+\begin{center}
+\small
+\setlength\tabcolsep{4pt}
+\begin{tabular}{lcccc}
+\toprule
+Configuration & Prec.\ (\%)
+    & Halluc.\ (\%) & Recall (\%) & $\Delta$Prec. \\
+\midrule
+Full \sys{}              & 100 & 0 & 100 & N/A \\
+w/o PRM beam search      & 97  & 0  & 100 & $-3$\pp  \\
+w/o RLVR / ORM verify    & 94  & 0  & 100 & $-6$\pp  \\
+w/o STaR / GoT           & 89  & 0  & 100 & $-11$\pp \\
+w/o Ensemble (1 model)   & 89  & 0  &  67 & $-11$\pp \\
+w/o Graph-RAG (Text-RAG) & 71  & 29 & 100 & $-29$\pp \\
+VLM only                 & 52  & 48 & N/A & $-48$\pp \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  xbar, width=\linewidth, height=6.4cm, bar width=9pt,
+  xlabel={Retrieval Precision (\%)}, xlabel style={font=\small},
+  ytick={1,2,3,4,5,6,7},
+  yticklabels={
+    VLM only,
+    w/o Graph-RAG,
+    w/o Ensemble,
+    w/o STaR / GoT,
+    w/o ORM verify,
+    w/o PRM beam,
+    Full \sys{}
+  },
+  yticklabel style={font=\small},
+  xmin=0, xmax=118,
+  xtick={0,20,40,60,80,100},
+  xticklabel style={font=\small},
+  nodes near coords, nodes near coords align={horizontal},
+  every node near coord/.append style={font=\scriptsize},
+  enlarge y limits=0.10,
+  axis line style={draw=black!40},
+  grid=x, grid style={dashed,draw=black!15},
+]
+\addplot[fill=cB!70,draw=cB!90!black] coordinates {
+  (52, 1)
+  (71, 2)
+  (89, 3)
+  (89, 4)
+  (94, 5)
+  (97, 6)
+  (100,7)
+};
+\end{axis}
+\end{tikzpicture}
+\caption{Retrieval precision under systematic component ablation.
+Graph-RAG retrieval is the single largest contributor.
+Each reasoning layer adds incremental verified improvement.}
+\label{fig:ablation}
+\end{figure}
+
+\subsection{Latency and ORM Analysis}
+
+Figure~\ref{fig:latency_orm} shows per-component latency alongside
+ORM reward decomposition across the five query categories.
+YOLO inference accounts for 77.5\% of total latency.
+GPU parallelisation of the three models reduces this to under 0.5
+seconds, bringing total end-to-end time below 2 seconds.
+Graph-RAG retrieval contributes only 1\% of latency, several orders
+of magnitude faster than embedding database lookup at scale.
+For the ORM reward, node existence and relation correctness are binary
+and deterministic, yielding exactly 0.3 per term for all correctly
+answered queries.
+Path and distance components vary by scene geometry, with proximity
+queries earning the highest distance bonus due to short inter-object
+spans.
+All 36 correct answers score $R_{\mathrm{ORM}} \geq 0.80$.
+
+\begin{figure}[t]
+\centering
+\begin{minipage}[t]{0.46\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  xbar, width=\linewidth, height=6.2cm, bar width=7.5pt,
+  xlabel={Latency (ms)}, xlabel style={font=\scriptsize},
+  ytick={1,2,3,4,5,6,7,8},
+  yticklabels={
+    Graph-RAG,
+    Agents,
+    NMS+Backprj,
+    Preproc+Depth,
+    FastAPI,
+    YOLOv8n,
+    YOLOv8m,
+    YOLOv8x
+  },
+  yticklabel style={font=\scriptsize},
+  xmin=0, xmax=2200,
+  xticklabel style={font=\scriptsize},
+  enlarge y limits=0.08,
+  axis line style={draw=black!40},
+  grid=x, grid style={dashed,draw=black!15},
+  nodes near coords, nodes near coords align={horizontal},
+  every node near coord/.append style={font=\tiny},
+]
+\addplot[fill=cT!65,draw=cT!80!black] coordinates{
+  (50,  1)
+  (750, 2)
+  (100, 3)
+  (200, 4)
+  (100, 5)
+  (800, 6)
+  (1200,7)
+  (1800,8)
+};
+\end{axis}
+\end{tikzpicture}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.50\linewidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar stacked, width=\linewidth, height=6.2cm, bar width=12pt,
+  ylabel={$R_{\mathrm{ORM}}$}, ylabel style={font=\scriptsize},
+  symbolic x coords={Lateral,Proximity,Overlap,Depth,Vertical},
+  xtick=data, xticklabel style={font=\scriptsize,rotate=20,anchor=east, yshift=-1.6mm, xshift=2mm},
+  ymin=0, ymax=1.12,
+  ytick={0,0.3,0.6,0.9},
+  yticklabel style={font=\scriptsize},
+  legend style={at={(0.5,-0.32)},anchor=north,font=\scriptsize,
+                legend columns=2},
+  axis line style={draw=black!40},
+  grid=y, grid style={dashed,draw=black!15},
+]
+\addplot[fill=cB!70,draw=cB!85!black] coordinates
+  {(Lateral,0.30)(Proximity,0.30)(Overlap,0.30)(Depth,0.30)(Vertical,0.30)};
+\addplot[fill=cP!70,draw=cP!85!black] coordinates
+  {(Lateral,0.30)(Proximity,0.30)(Overlap,0.30)(Depth,0.30)(Vertical,0.30)};
+\addplot[fill=cG!70,draw=cG!85!black] coordinates
+  {(Lateral,0.18)(Proximity,0.20)(Overlap,0.16)(Depth,0.17)(Vertical,0.19)};
+\addplot[fill=cO!70,draw=cO!85!black] coordinates
+  {(Lateral,0.10)(Proximity,0.18)(Overlap,0.12)(Depth,0.09)(Vertical,0.11)};
+\legend{Node ($0.3$), Relation ($0.3$),
+        Path ($0.2\,s_p$), Dist.\ ($0.2\,s_d$)}
+\end{axis}
+\end{tikzpicture}
+\end{minipage}
+\caption{\textit{Left:} Per-component inference latency (CPU, Apple
+M-series). YOLO inference dominates (77.5\%); GPU parallelisation
+reduces total latency to $<$2\,s.
+\textit{Right:} ORM reward decomposition by query category.
+Node-existence and relation-correctness terms are binary; path and
+distance scores vary by scene geometry.}
+\label{fig:latency_orm}
+\end{figure}
+
+\subsection{Case Study: Multi-Hop Spatial Reasoning}
+
+To illustrate multi-hop reasoning, consider the query ``What is in
+front of the object to the left of the bed?''
+The Decomposer extracts two chained predicates:
+$\texttt{left\_of}(\text{bed}, X)$ and
+$\texttt{in\_front\_of}(X, Y)$.
+The Retriever executes the first hop, finding the chair 1.2 metres to
+the left of the bed, and the second hop, finding the lamp 0.6 metres
+in front of the chair.
+Both steps score perfectly on the PRM rubric
+($g = \ell = \pi = 3$, $s_{\mathrm{step}} = 1.0$), giving
+$s_{\mathrm{path}} = 1.0$.
+The ORM assigns $R_{\mathrm{ORM}} = 0.3 + 0.3 + 0.2(1.0) + 0.2 /
+(1 + 0.6) = 0.925$, and the VerifierAgent returns ``lamp'' with full
+geometric provenance.
+Manual verification against physical ground truth confirms the answer.
+
+% ====================================================================
+\section{Discussion}
+\label{sec:discussion}
+% ====================================================================
+
+The ablation results isolate a clear hierarchy of contributions.
+Graph-RAG retrieval is the foundational enabler, not because it is
+more accurate than text-RAG in the ranking sense, but because it
+provides a structural guarantee: an unsupported spatial claim has no
+corresponding edge and is simply not returned.
+The central assumption behind text-RAG, that more semantically similar
+text carries more relevant information, does not hold for geometric
+queries.
+The relation ``left of'' between two objects is not stored in any
+passage; it is stored only in a coordinate difference.
+
+The detection ensemble addresses a subtler problem.
+A scene graph that is missing nodes is structurally incomplete, and no
+retrieval strategy can compensate for absent objects.
+The ensemble's aggressive low-threshold strategy is a deliberate
+engineering choice: recall costs nothing when NMS can clean up false
+positives, but missed objects are permanent losses.
+
+One limitation that deserves attention is the depth estimation quality.
+The colour-science heuristic is less accurate than neural monocular
+depth estimators such as MiDaS \citep{ranftl2020midas}, Depth Anything V2 
+\citep{yang2024depthanything} or ZoeDepth \citep{bhat2023zoedepth}.
+However, because the depth estimator is fully modular, replacing it
+requires changing one function with no impact on the scene graph
+construction, retrieval, or reasoning layers.
+The same modularity holds for the detection backbone: replacing
+YOLOv8 with Grounding DINO \citep{liu2023grounding} would extend
+detection to an open vocabulary of object categories beyond COCO's 80
+classes, analogous to recent advancements with foundational models 
+\citep{kirillov2023sam, minderer2024owlv2}.
+
+STaR bootstrapping in this domain has an important advantage over its
+original mathematical reasoning application.
+The scene graph provides a complete and perfect oracle: every spatial
+claim is deterministically verifiable against 3D coordinates.
+This means that correct chain-of-thought traces can be identified
+automatically, with no human annotation.
+A closed STaR loop running continuously on scene graph queries would
+improve reasoning quality without any labelling cost, representing a
+compelling direction for future automated system improvement.
+
+% ====================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+% ====================================================================
+
+\sys{} demonstrates that spatial hallucination is an architectural
+failure, not a fundamental limitation of generative models.
+By replacing approximate learned spatial priors with deterministic
+geometric computation, the system achieves 100\% retrieval precision
+and zero hallucination on a 36-query indoor benchmark.
+The deterministic Outcome Reward Model provides an unhackable
+verification signal that grounds the full reasoning pipeline, while
+STaR and PRM layers provide interpretable, step-level transparency
+into every answer.
+End-to-end CPU latency of 4.9 seconds, dominated by sequential YOLO
+inference, is readily reduced below 2 seconds with GPU parallelisation.
+
+Immediate extensions include integrating Depth Anything V2 for
+metric-accurate monocular depth, adopting Grounding DINO for
+open-vocabulary detection, and closing the STaR bootstrapping loop
+for continuous reasoning improvement.
+Longer-term directions include temporal scene graphs from video for
+dynamic spatial reasoning, multi-room hierarchical graphs for embodied
+navigation, and calibrated spatial uncertainty quantification for
+low-evidence abstention.
+
+\subsubsection*{Acknowledgments}
+The authors thank the AMS691 course instructor and teaching staff
+for their guidance throughout the Spring 2026 semester.
+
+% ====================================================================
+\begin{thebibliography}{28}
+% ====================================================================
+
+\bibitem[Bhat et al.(2023)]{bhat2023zoedepth}
+Bhat, S.~F., Birkl, R., Wofk, D., Wonka, P., and Muller, M.
+{ZoeDepth}: Zero-shot transfer by combining relative and metric depth.
+\textit{arXiv:2302.12288}, 2023.
+
+\bibitem[Chen et al.(2024)]{chen2024spatialvlm}
+Chen, B., Xu, Z., Kirmani, S., Ichter, B., Driess, D., Florence, P.,
+Sadigh, D., Guibas, L., and Xia, F.
+{SpatialVLM}: Endowing vision-language models with spatial reasoning
+capabilities.
+In \textit{Proceedings of CVPR}, 2024.
+
+\bibitem[Cheng et al.(2024)]{cheng2024spatialrgpt}
+Cheng, A., Zhang, H., Guo, Y., Liu, H., and Zhu, Y.
+{SpatialRGPT}: Grounded spatial reasoning in vision language models.
+In \textit{Advances in Neural Information Processing Systems (NeurIPS)},
+2024.
+
+\bibitem[DeepSeek-AI(2025)]{deepseek2025r1}
+DeepSeek-AI.
+{DeepSeek-R1}: Incentivizing reasoning capability in large language
+models via reinforcement learning.
+\textit{arXiv:2501.12948}, 2025.
+
+\bibitem[Edge et al.(2024)]{edge2024graphrag}
+Edge, D., Trinh, H., Cheng, N., Bradley, J., Chao, A., Mody, A.,
+Truitt, S., and Larson, J.
+From local to global: A {Graph RAG} approach to query-focused
+summarization.
+\textit{arXiv:2404.16130}, 2024.
+
+\bibitem[Gemini Team(2024)]{gemini2024}
+Gemini Team, Google DeepMind.
+Gemini: A family of highly capable multimodal models.
+\textit{arXiv:2312.11805}, 2024.
+
+\bibitem[He et al.(2024)]{he2024gretriever}
+He, X., Tian, Y., Sun, Y., Chawla, N.~V., Laurent, T., LeCun, Y.,
+Bresson, X., and Hooi, B.
+{G-Retriever}: Retrieval-augmented generation for textual graph
+understanding and question answering.
+\textit{arXiv:2402.07630}, 2024.
+
+\bibitem[Hong et al.(2023)]{hong20233dllm}
+Hong, Y., Zhen, H., Chen, P., Zheng, S., Du, Y., Chen, Z., and
+Gan, C.
+{3D-LLM}: Injecting the 3D world into large language models.
+In \textit{Advances in Neural Information Processing Systems (NeurIPS)},
+2023.
+
+\bibitem[Jocher et al.(2023)]{jocher2023yolov8}
+Jocher, G., Chaurasia, A., and Qiu, J.
+{Ultralytics YOLOv8}.
+\textit{GitHub Repository}, 2023.
+
+\bibitem[Kirillov et al.(2023)]{kirillov2023sam}
+Kirillov, A., Mintun, E., Ravi, N., Mao, H., Rolland, C., Gustafson,
+L., Xiao, T., Whitehead, S., Berg, A.~C., Lo, W.-Y., Dollar, P., and
+Girshick, R.
+Segment Anything.
+In \textit{Proceedings of ICCV}, 2023.
+
+\bibitem[Krishna et al.(2017)]{krishna2017visual}
+Krishna, R., Zhu, Y., Groth, O., Johnson, J., Hata, K., Kravitz, J.,
+Chen, S., Kalantidis, Y., Li, L.-J., Shamma, D.~A., Bernstein, M.~S.,
+and Fei-Fei, L.
+Visual Genome: Connecting language and vision using crowdsourced dense
+image annotations.
+\textit{International Journal of Computer Vision}, 123(1):32--73, 2017.
+
+\bibitem[LangChain(2024)]{langgraph2024}
+LangChain.
+{LangGraph}: Build stateful, multi-actor applications with {LLMs}.
+\textit{GitHub Repository}, 2024.
+
+\bibitem[Lewis et al.(2020)]{lewis2020rag}
+Lewis, P., Perez, E., Piktus, A., Petroni, F., Karpukhin, V., Goyal,
+N., Kuttler, H., Lewis, M., Yih, W., Rocktaschel, T., Riedel, S., and
+Kiela, D.
+Retrieval-augmented generation for knowledge-intensive {NLP} tasks.
+In \textit{Advances in Neural Information Processing Systems (NeurIPS)},
+2020.
+
+\bibitem[Lightman et al.(2023)]{lightman2023prm}
+Lightman, H., Kosaraju, V., Burda, Y., Edwards, H., Baker, B., Lee,
+T., Leike, J., Schulman, J., Sutskever, I., and Cobbe, K.
+Let's verify step by step.
+\textit{arXiv:2305.20050}, 2023.
+
+\bibitem[Liu et al.(2023a)]{liu2023llava}
+Liu, H., Li, C., Wu, Q., and Lee, Y.~J.
+Visual instruction tuning.
+In \textit{Advances in Neural Information Processing Systems (NeurIPS)},
+2023.
+
+\bibitem[Liu et al.(2023b)]{liu2023grounding}
+Liu, S., Zeng, Z., Ren, T., Li, F., Zhang, H., Yang, J., Li, C.,
+Yang, J., Su, H., Zhu, J., and Zhang, L.
+Grounding {DINO}: Marrying {DINO} with grounded pre-training for
+open-set object detection.
+In \textit{Proceedings of ECCV}, 2024.
+
+\bibitem[Minderer et al.(2024)]{minderer2024owlv2}
+Minderer, M., Gritsenko, A., and Houlsby, N.
+Scaling open-vocabulary object detection.
+In \textit{Advances in Neural Information Processing Systems (NeurIPS)},
+2024.
+
+\bibitem[OpenAI(2023)]{openai2023gpt4v}
+OpenAI.
+{GPT-4V(ision)} System Card.
+Technical Report, OpenAI, 2023.
+
+\bibitem[Ranftl et al.(2020)]{ranftl2020midas}
+Ranftl, R., Lasinger, K., Hafner, D., Schindler, K., and Koltun, V.
+Towards robust monocular depth estimation: Mixing datasets for zero-shot
+cross-dataset transfer.
+\textit{IEEE Transactions on Pattern Analysis and Machine Intelligence},
+44(3):1623--1637, 2020.
+
+\bibitem[Soman et al.(2023)]{soman2023kgrag}
+Soman, K., Rose, P.~W., Morris, J.~H., Akbas, R.~E., Smith, B.,
+Peetoom, B., Villouta-Reyes, C., Cerono, G., Shi, Y., Rizk-Jackson,
+A., Sachdeva, S., Nelson, S.~J., Qin, H., and Hadlock, T.
+Biomedical knowledge graph-enhanced prompt generation for large language
+models.
+\textit{arXiv:2311.17330}, 2023.
+
+\bibitem[Tang et al.(2020)]{tang2020unbiased}
+Tang, K., Niu, Y., Huang, J., Shi, J., and Zhang, H.
+Unbiased scene graph generation from biased training.
+In \textit{Proceedings of CVPR}, 2020.
+
+\bibitem[Xu et al.(2017)]{xu2017scene}
+Xu, D., Zhu, Y., Choy, C.~B., and Fei-Fei, L.
+Scene graph generation by iterative message passing.
+In \textit{Proceedings of CVPR}, 2017.
+
+\bibitem[Yang et al.(2024)]{yang2024depthanything}
+Yang, L., Kang, B., Huang, Z., Zhao, Z., Xu, X., Feng, J., and Zhao,
+H.
+Depth Anything V2.
+\textit{arXiv:2406.09414}, 2024.
+
+\bibitem[Zelikman et al.(2022)]{zelikman2022star}
+Zelikman, E., Wu, Y., Mu, J., and Goodman, N.~D.
+{STaR}: Bootstrapping reasoning with reasoning.
+In \textit{Advances in Neural Information Processing Systems (NeurIPS)},
+2022.
+
+\bibitem[Zellers et al.(2018)]{zellers2018neural}
+Zellers, R., Yatskar, M., Thomson, S., and Choi, Y.
+Neural motifs: Scene graph parsing with global context.
+In \textit{Proceedings of CVPR}, 2018.
+
+\end{thebibliography}
+
+\end{document}

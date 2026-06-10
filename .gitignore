@@ -5,7 +5,13 @@ __pycache__/
 *.pyc
 .env
 backend.log
+frontend/frontend.log
+
+# YOLOv8 model weights (large files)
 yolov8n.pt
+yolov8m.pt
+yolov8x.pt
+*.pt
 
 # Node
 frontend/node_modules/
